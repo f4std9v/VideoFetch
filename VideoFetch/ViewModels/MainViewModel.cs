@@ -244,6 +244,8 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>当前队列里被选中的行（ListView 的 SelectedItems 不能双向绑定，这里存一份）。</summary>
     public IReadOnlyList<DownloadItem> QueueSelection => _queueSelection;
+    public bool IsBatchSelection => _queueSelection.Count > 1;
+    public string QueueSelectionLabel => string.Format(LanguageService.GetString("Queue_Selection"), _queueSelection.Count);
 
     /// <summary>当前选中的、可以删除本地文件的任务数（驱动批量删除按钮）。</summary>
     [ObservableProperty]
@@ -261,6 +263,8 @@ public partial class MainViewModel : ObservableObject
     {
         _queueSelection.Clear();
         _queueSelection.AddRange(selected);
+        OnPropertyChanged(nameof(IsBatchSelection));
+        OnPropertyChanged(nameof(QueueSelectionLabel));
         DeletableSelectionCount = _queueSelection.Count(i => i.CanDeleteFile);
     }
 
@@ -269,9 +273,11 @@ public partial class MainViewModel : ObservableObject
     /// 其余（下载中/失败/回收站）跳过。确认框由视图负责，这里只管干活。
     /// </summary>
     [RelayCommand]
-    private void DeleteSelectedFiles()
+    private void DeleteSelectedFiles() => DeleteConfirmedFiles(_queueSelection);
+
+    public void DeleteConfirmedFiles(IEnumerable<DownloadItem> confirmed)
     {
-        var targets = _queueSelection.Where(i => i.CanDeleteFile).ToList();
+        var targets = confirmed.Where(i => i.CanDeleteFile).ToList();
         if (targets.Count == 0) return;
 
         foreach (var item in targets)
@@ -541,7 +547,16 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _isCurrentViewEmpty = true;
 
-    partial void OnQueueFilterChanged(QueueFilter value) => RefreshQueueStats();
+    [ObservableProperty]
+    private bool _canClearHistory;
+
+    private bool _clearingHistory;
+
+    partial void OnQueueFilterChanged(QueueFilter value)
+    {
+        UpdateQueueSelection(Array.Empty<DownloadItem>());
+        RefreshQueueStats();
+    }
 
     private static bool IsTrashItem(DownloadItem i)
         => !i.IsActive && (i.IsDeleted || i.IsFileMissing);
@@ -575,6 +590,7 @@ public partial class MainViewModel : ObservableObject
                 foreach (DownloadItem i in e.OldItems) i.PropertyChanged -= QueueItem_PropertyChanged;
         }
 
+        if (_clearingHistory) return;
         OnPropertyChanged(nameof(IsQueueEmpty));
         RefreshQueueStats();
     }
@@ -629,6 +645,7 @@ public partial class MainViewModel : ObservableObject
             _ => LanguageService.GetString("Queue_Empty")
         };
         IsCurrentViewEmpty = QueueItemsView.IsEmpty;
+        CanClearHistory = QueueItemsView.Cast<DownloadItem>().Any(i => !i.IsActive);
     }
 
     /// <summary>删除任务（软删除 → 移入回收站，文件与去重记录保留）。</summary>
@@ -695,20 +712,28 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>清空回收站。</summary>
-    [RelayCommand]
-    private void EmptyTrash()
+    public DownloadItem[] CaptureHistory()
+        => QueueItemsView.Cast<DownloadItem>().Where(i => !i.IsActive).ToArray();
+
+    public void ClearHistory(IEnumerable<DownloadItem> confirmed)
     {
         try
         {
-            if (_queue.EmptyTrash() == 0) return;
+            _clearingHistory = true;
+            var count = _queue.ClearHistory(confirmed.Where(FilterDownloadItem));
             RefreshSearchMarks();
-            RefreshQueueStats();
+            FetchStatusMessage = string.Format(LanguageService.GetString("Queue_Cleared"), count);
         }
         catch (Exception ex)
         {
-            AppLog.Error("清空回收站失败", ex);
-            FetchStatusMessage = $"⚠️ 清空回收站失败：{ex.Message}";
+            AppLog.Error("清空下载记录失败", ex);
+            FetchStatusMessage = string.Format(LanguageService.GetString("Queue_ClearError"), ex.Message);
+        }
+        finally
+        {
+            _clearingHistory = false;
+            OnPropertyChanged(nameof(IsQueueEmpty));
+            RefreshQueueStats();
         }
     }
 

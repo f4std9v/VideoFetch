@@ -25,16 +25,16 @@ public partial class VideoPlayerWindow : Window
     private bool _isSeeking;
     private bool _isMediaUpdating;
 
-    /// <summary>
-    /// 已经请求播放、但还没确认"真的动起来了"。
-    ///
-    /// 不能一调 Play() 就当成功：窗口刚显示时 MediaElement 偶尔会收下命令却不推进，
-    /// 表现就是画面停在第一帧，拖一下进度条才播。这里靠定时器确认位置有没有变，
-    /// 没变就再踹一脚（最多 3 次）。
-    /// </summary>
-    private bool _pendingPlay;
-
-    private int _playAttempts;
+    private enum PlaybackState { Idle, WaitingForWindow, Opening, Starting, Playing, Paused, Ended, Failed, Closed }
+    private PlaybackState _state;
+    private string? _filePath;
+    private bool _rendered;
+    private bool _opened;
+    private bool _nudged;
+    private bool _reopened;
+    private TimeSpan _startPosition;
+    private TimeSpan _resumeAt;
+    private readonly System.Diagnostics.Stopwatch _startup = new();
 
     /// <summary>
     /// 播放/暂停图标由模板 DataTrigger 绑定此属性驱动，
@@ -59,7 +59,7 @@ public partial class VideoPlayerWindow : Window
     {
         InitializeComponent();
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         _timer.Tick += (_, _) => UpdateTimeDisplay();
 
         _volumeSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
@@ -80,14 +80,15 @@ public partial class VideoPlayerWindow : Window
         TimeSlider.LostMouseCapture += (_, _) => CommitSeek();
         TimeSlider.ValueChanged += TimeSlider_ValueChanged;
 
-        // 窗口真正显示出来以后才可能开始播（MediaElement 不在视觉树里时 Play 会丢）
-        Loaded += (_, _) => { _timer.Start(); StartPlaybackIfReady(); };
-
-        // 窗口"已经画出来一帧"之后再补一次：Loaded 阶段 MediaElement 偶尔还没渲染表面，
-        // Play 会被吞掉。这里再踹一脚是安全的（已经在播时是空操作）。
-        ContentRendered += (_, _) => StartPlaybackIfReady();
+        // 首帧渲染前不绑定 Source，避免媒体管线在视频表面就绪前开始工作。
+        ContentRendered += (_, _) =>
+        {
+            _rendered = true;
+            if (_state == PlaybackState.WaitingForWindow) OpenMedia();
+        };
         Closed += (_, _) =>
         {
+            _state = PlaybackState.Closed;
             _timer.Stop();
             _volumeSaveTimer.Stop();
             PersistVolume();
@@ -95,114 +96,203 @@ public partial class VideoPlayerWindow : Window
         };
     }
 
-    /// <summary>
-    /// 打开并播放一个文件。
-    ///
-    /// 注意：这里**不能**直接调 Media.Play()。调用方是
-    /// <c>new VideoPlayerWindow(); player.Play(path); player.Show();</c>，
-    /// 此窗口还没加载，MediaElement 不在视觉树里，Play 命令会被丢弃 ——
-    /// 表现就是"画面停在第一帧，拖一下进度条才开始播"。
-    /// 因此只登记播放请求，等窗口 Loaded 之后再真正开播。
-    /// </summary>
     public void Play(string filePath)
     {
-        Title = "VideoFetch Player — " + Path.GetFileName(filePath);
-
-        _pendingPlay = true;
-        _playAttempts = 0;
-        Media.Source = new Uri(filePath);
-
-        StartPlaybackIfReady();
+        if (_state == PlaybackState.Closed) return;
+        _filePath = Path.GetFullPath(filePath);
+        Title = "VideoFetch Player — " + Path.GetFileName(_filePath);
+        _reopened = false;
+        _resumeAt = TimeSpan.Zero;
+        _state = PlaybackState.WaitingForWindow;
+        IsPlaying = false;
+        if (_rendered) OpenMedia();
     }
 
-    /// <summary>
-    /// 窗口显示出来之后才真正开播。
-    ///
-    /// 这里**不能**等 MediaOpened：LoadedBehavior="Manual" 的 MediaElement 不会
-    /// 自己打开媒体，正是 Play() 去触发打开 —— 等它先来就成了死锁。
-    /// 但也不能在窗口加载前调用（命令会被丢弃，表现就是"停在第一帧"）。
-    /// </summary>
-    private void StartPlaybackIfReady()
+    private void OpenMedia()
     {
-        if (!_pendingPlay || !IsLoaded) return;
-
-        Media.Play();
-        IsPlaying = true;
+        if (_filePath == null || _state == PlaybackState.Closed) return;
+        _state = PlaybackState.Opening;
+        _opened = _nudged = _isSeeking = IsPlaying = false;
+        FailurePanel.Visibility = Visibility.Collapsed;
+        BtnPlayPause.IsEnabled = true;
+        TimeSlider.IsEnabled = false;
+        TimeLabel.Text = LanguageService.GetString("Player_Loading");
+        _isMediaUpdating = true;
+        try
+        {
+            Media.Close();
+            TimeSlider.Value = 0;
+            if (!File.Exists(_filePath))
+            {
+                FailPlayback("File not found");
+                return;
+            }
+            // Manual 模式由 Play 触发打开。解码耗时不占用开播后的检测时间。
+            Media.Source = new Uri(_filePath, UriKind.Absolute);
+            _startup.Restart();
+            _timer.Start();
+            Media.Play();
+        }
+        catch (Exception ex) { FailPlayback(ex.Message); }
+        finally { _isMediaUpdating = false; }
     }
 
-    /// <summary>
-    /// 媒体已就绪（MediaOpened）：填进度条总长度，并兜底再试一次开播
-    /// （正常情况下 Loaded 时已经播上了）。
-    /// </summary>
-    public void NotifyMediaOpened()
+    private void StartTracking()
     {
-        if (Media.NaturalDuration.HasTimeSpan)
-            TimeSlider.Maximum = Media.NaturalDuration.TimeSpan.TotalMilliseconds;
-
-        StartPlaybackIfReady();
+        _state = PlaybackState.Starting;
+        _startPosition = Media.Position;
+        _startup.Restart();
+        _nudged = false;
+        _timer.Start();
     }
 
     private void TogglePlay()
     {
-        if (Media.Source == null) return;
-        if (IsPlaying)
+        if (_state is PlaybackState.Playing or PlaybackState.Starting or PlaybackState.Opening)
         {
+            _state = PlaybackState.Paused;
+            _timer.Stop();
             Media.Pause();
             IsPlaying = false;
+            UpdateTimeDisplay();
         }
-        else
+        else if (_state is PlaybackState.Paused or PlaybackState.Ended)
         {
+            if (_opened) StartTracking();
+            else
+            {
+                _state = PlaybackState.Opening;
+                _startup.Restart();
+                _timer.Start();
+            }
             Media.Play();
-            IsPlaying = true;
         }
     }
 
     private void Media_MediaOpened(object sender, RoutedEventArgs e)
     {
-        var length = Media.NaturalDuration.HasTimeSpan ? Media.NaturalDuration.TimeSpan : TimeSpan.Zero;
-        AppLog.Info($"播放器：媒体已打开 {Path.GetFileName(Media.Source?.LocalPath ?? "")}" +
-                    $"（{length.TotalSeconds:0} 秒，播放中={IsPlaying}）");
-        NotifyMediaOpened();
+        if (_state is not (PlaybackState.Opening or PlaybackState.Paused)) return;
+        _opened = true;
+        if (Media.NaturalDuration.HasTimeSpan)
+        {
+            TimeSlider.Maximum = Media.NaturalDuration.TimeSpan.TotalMilliseconds;
+            TimeSlider.IsEnabled = true;
+        }
+        if (_resumeAt > TimeSpan.Zero && (!Media.NaturalDuration.HasTimeSpan || _resumeAt < Media.NaturalDuration.TimeSpan))
+            Media.Position = _resumeAt;
+        _resumeAt = TimeSpan.Zero;
+        if (_state == PlaybackState.Opening) StartTracking();
+        UpdateTimeDisplay();
     }
 
     private void Media_MediaEnded(object sender, RoutedEventArgs e)
     {
-        _pendingPlay = false;
+        if (_state is PlaybackState.Closed or PlaybackState.Failed) return;
+        _state = PlaybackState.Ended;
+        _timer.Stop();
         IsPlaying = false;
         Media.Stop();
+        UpdateTimeDisplay();
     }
 
     private void Media_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+        => FailPlayback(e.ErrorException?.Message ?? "MediaFailed");
+
+    private void FailPlayback(string reason)
     {
+        if (_state is PlaybackState.Closed or PlaybackState.Failed) return;
+        AppLog.Warn($"播放器：播放失败（{Path.GetExtension(_filePath)}）{reason}");
+        _state = PlaybackState.Failed;
+        _timer.Stop();
         IsPlaying = false;
-        _pendingPlay = false;
-        AppLog.Warn($"播放器：打开失败 {Media.Source} — {e.ErrorException?.Message}");
-        TimeLabel.Text = "播放失败";
+        Media.Close();
+        BtnPlayPause.IsEnabled = TimeSlider.IsEnabled = false;
+        TimeLabel.Text = "––:––";
+        FailurePanel.Visibility = Visibility.Visible;
+    }
+
+    private void Retry_Click(object sender, RoutedEventArgs e)
+    {
+        if (_filePath != null) Play(_filePath);
+    }
+
+    private void External_Click(object sender, RoutedEventArgs e)
+    {
+        if (_filePath == null) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_filePath) { UseShellExecute = true });
+            Close();
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("启动系统播放器失败", ex);
+            MessageBox.Show(this, LanguageService.GetString("Queue_PlayError"), Title);
+        }
+    }
+
+    private void RecoverStartup()
+    {
+        if (_reopened)
+        {
+            FailPlayback("Playback startup timed out");
+            return;
+        }
+        _reopened = true;
+        _resumeAt = _opened ? Media.Position : TimeSpan.Zero;
+        AppLog.Warn($"播放器：播放超时，在 {_resumeAt.TotalSeconds:0.0}s 重新打开媒体");
+        OpenMedia();
     }
 
     private void UpdateTimeDisplay()
     {
-        // 看门狗：请求过播放，但位置一直没动 → 再发一次 Play（最多 3 次）。
-        // 位置一旦走动就认为真的播起来了。
-        if (_pendingPlay && Media.NaturalDuration.HasTimeSpan && !Media.Position.Equals(TimeSpan.Zero))
+        if (_state == PlaybackState.Opening)
         {
-            _pendingPlay = false;
+            if (_startup.Elapsed.TotalSeconds >= 10) RecoverStartup();
+            return;
         }
-        else if (_pendingPlay && _playAttempts < 3 && Media.NaturalDuration.HasTimeSpan)
+        if (!_opened || _isSeeking || _state is PlaybackState.Closed or PlaybackState.Failed) return;
+        // 播放中或跳转后也可能停在同一帧。暂停、拖动和正常结束不参与恢复。
+        if (_state == PlaybackState.Playing)
         {
-            _playAttempts++;
-            AppLog.Info($"播放器未自动开播，重试第 {_playAttempts} 次（position={Media.Position.TotalMilliseconds:0}ms）");
-            Media.Play();
-            IsPlaying = true;
+            if (Media.Position != _startPosition)
+            {
+                _startPosition = Media.Position;
+                _startup.Restart();
+            }
+            else if (_startup.Elapsed.TotalSeconds >= 3)
+            {
+                AppLog.Warn($"播放器：进度停在 {_startPosition.TotalSeconds:0.0}s，尝试恢复");
+                IsPlaying = false;
+                StartTracking();
+            }
         }
-        else if (_pendingPlay && !Media.NaturalDuration.HasTimeSpan && _playAttempts < 3)
+        if (_state == PlaybackState.Starting)
         {
-            // 媒体还没打开：够 1.5 秒还没开就再踹一脚
-            _playAttempts++;
-            Media.Play();
+            if (Media.Position > _startPosition + TimeSpan.FromMilliseconds(30))
+            {
+                _state = PlaybackState.Playing;
+                IsPlaying = true;
+                _startPosition = Media.Position;
+                _startup.Restart();
+            }
+            else if (_startup.Elapsed.TotalSeconds >= 4)
+            {
+                RecoverStartup();
+                return;
+            }
+            else if (!_nudged && _startup.Elapsed.TotalSeconds >= 1)
+            {
+                // 相同的 Play 请求可能被合并。显式改变状态并定位，重新启动媒体时钟。
+                _nudged = true;
+                Media.Pause();
+                _startPosition = Media.Position + TimeSpan.FromMilliseconds(1);
+                Media.Position = _startPosition;
+                Media.Play();
+                AppLog.Info("播放器：进度停滞，重新定位并播放");
+            }
         }
-
-        if (_isSeeking || !Media.NaturalDuration.HasTimeSpan) return;
+        if (!Media.NaturalDuration.HasTimeSpan) return;
 
         var pos = Media.Position;
         var len = Media.NaturalDuration.TimeSpan;
@@ -235,6 +325,7 @@ public partial class VideoPlayerWindow : Window
 
         if (Media.Source == null || !Media.NaturalDuration.HasTimeSpan) return;
         Media.Position = TimeSpan.FromMilliseconds(TimeSlider.Value);
+        if (_state == PlaybackState.Starting) StartTracking();
     }
 
     private void BtnPlayPause_Click(object sender, RoutedEventArgs e)
@@ -283,8 +374,13 @@ public partial class VideoPlayerWindow : Window
         {
             case Key.Escape or Key.Q: Close(); break;
             case Key.Space: TogglePlay(); e.Handled = true; break;
-            case Key.Left: Media.Position -= TimeSpan.FromSeconds(10); break;
-            case Key.Right: Media.Position += TimeSpan.FromSeconds(10); break;
+            case Key.Left or Key.Right when TimeSlider.IsEnabled:
+                var target = Media.Position.TotalMilliseconds + (e.Key == Key.Left ? -10000 : 10000);
+                Media.Position = TimeSpan.FromMilliseconds(Math.Clamp(target, 0, TimeSlider.Maximum));
+                if (_state == PlaybackState.Starting) StartTracking();
+                UpdateTimeDisplay();
+                e.Handled = true;
+                break;
             case Key.Up: SetVolume(Media.Volume + 0.1); break;
             case Key.Down: SetVolume(Media.Volume - 0.1); break;
             case Key.M: BtnVolumeMute_Click(sender, e); break;

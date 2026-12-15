@@ -12,14 +12,14 @@
 
     <!-- Tab names -->
     <sys:String x:Key="Tab_Download">📥 Download</sys:String>
-    <sys:String x:Key="Tab_Search">🔍 Search</sys:String>
-    <sys:String x:Key="Tab_Queue">⏳ Downloads</sys:String>
-    <sys:String x:Key="Tab_Settings">⚙ Settings</sys:String>
+    <sys:String x:Key="Tab_Search">Search</sys:String>
+    <sys:String x:Key="Tab_Queue">Downloads</sys:String>
+    <sys:String x:Key="Tab_Settings">Settings</sys:String>
 
     <!-- ── Download tab ─────────────────────────────── -->
-    <sys:String x:Key="UrlPlaceholder">Paste video URL (PornHub / XVideos / XNXX)... Ctrl+V to quick paste</sys:String>
-    <sys:String x:Key="Btn_PasteUrl">📋 Paste &amp; Fetch</sys:String>
-    <sys:String x:Key="Btn_FetchInfo">🔍 Fetch Info</sys:String>
+    <sys:String x:Key="UrlPlaceholder">Paste a video URL</sys:String>
+    <sys:String x:Key="Btn_PasteUrl">Paste &amp; fetch</sys:String>
+    <sys:String x:Key="Btn_FetchInfo">Fetch info</sys:String>
     <sys:String x:Key="Label_VideoTitle">Video Title</sys:String>
     <sys:String x:Key="Label_Author">Author</sys:String>
     <sys:String x:Key="Label_Duration">Duration</sys:String>
@@ -32,15 +32,15 @@
     <sys:String x:Key="Btn_BrowseFolder">Browse...</sys:String>
     <sys:String x:Key="Tip_ClickHeaderToSort">Click a column header to sort</sys:String>
     <sys:String x:Key="Queue_SortFormat">{0} {1}</sys:String>
-    <sys:String x:Key="Btn_DeleteFiles">🗑 Delete file(s) ({0})</sys:String>
+    <sys:String x:Key="Btn_DeleteFiles">Delete files ({0})</sys:String>
     <sys:String x:Key="Tip_DeleteFiles">Delete the downloaded files of the selected tasks (task records are kept)</sys:String>
     <sys:String x:Key="Confirm_DeleteFiles">Delete {0} local file(s)?&#10;They will be removed permanently.</sys:String>
     <sys:String x:Key="Confirm_DeleteFiles_Title">Delete local files</sys:String>
     <sys:String x:Key="Btn_OpenFolder">Open Folder</sys:String>
 
     <!-- ── Search tab ───────────────────────────────── -->
-    <sys:String x:Key="Search_Placeholder">Enter keywords to search...</sys:String>
-    <sys:String x:Key="Btn_Search">🔍 Search</sys:String>
+    <sys:String x:Key="Search_Placeholder">Search videos by keyword</sys:String>
+    <sys:String x:Key="Btn_Search">Search</sys:String>
     <sys:String x:Key="Label_SiteSelect">Site:</sys:String>
 
     <!-- Search results table headers -->
@@ -68,8 +68,8 @@
     <sys:String x:Key="Sort_Tooltip">Reorder the current list by duration (no new request; unknown durations go last)</sys:String>
 
     <!-- Category tab -->
-    <sys:String x:Key="Tab_Category">🗂 Categories</sys:String>
-    <sys:String x:Key="Btn_LoadCategories">🔄 Load Categories</sys:String>
+    <sys:String x:Key="Tab_Category">Categories</sys:String>
+    <sys:String x:Key="Btn_LoadCategories">Load categories</sys:String>
     <sys:String x:Key="Cat_Loading">Loading {0} categories...</sys:String>
     <sys:String x:Key="Cat_Loaded">{0}: {1} categories — click a tag to browse videos</sys:String>
     <sys:String x:Key="Cat_LoadFailed">Live category parsing failed — check your network/proxy and retry ({0})</sys:String>
@@ -78,7 +78,7 @@
     <sys:String x:Key="Cat_Browsed">"{0}": {1} videos loaded</sys:String>
     <sys:String x:Key="Cat_NoResults">No videos found in this category</sys:String>
     <sys:String x:Key="Cat_BrowseError">Category browsing failed: {0}</sys:String>
-    <sys:String x:Key="Empty_CategoryResults">Pick a site and click "Load Categories", then click a category tag to browse videos. Double-click a row to preview its thumbnail.</sys:String>
+    <sys:String x:Key="Empty_CategoryResults">Select a site, load categories, then choose a tag.</sys:String>
 
     <!-- Batch actions -->
     <sys:String x:Key="Btn_SelectAll">☑ Select All</sys:String>
@@ -93,7 +93,7 @@
     <sys:String x:Key="Tip_IncludeDownloaded">When checked, previously downloaded videos will be re-downloaded (like Xunlei force re-download)</sys:String>
 
     <!-- Empty state -->
-    <sys:String x:Key="Empty_SearchResults">Type keywords above and click Search, or switch to the Categories tab to browse by category.</sys:String>
+    <sys:String x:Key="Empty_SearchResults">Type a keyword and press Enter, or browse by category.</sys:String>
 
     <!-- Search status messages -->
     <sys:String x:Key="Status_Searching">Searching {0} for "{1}"...</sys:String>
@@ -109,13 +109,13 @@
     <sys:String x:Key="Queue_Empty">No downloads in queue</sys:String>
     <sys:String x:Key="Queue_Empty_Active">No active downloads</sys:String>
     <sys:String x:Key="Queue_Empty_Completed">No completed downloads yet</sys:String>
-    <sys:String x:Key="Queue_Empty_Failed">No failed downloads</sys:String>
+    <sys:String x:Key="Queue_Empty_Failed">No failed or cancelled tasks</sys:String>
     <sys:String x:Key="Queue_Empty_Trash">Trash is empty</sys:String>
     <sys:String x:Key="Queue_Filter_All">All ({0})</sys:String>
     <sys:String x:Key="Queue_Filter_Downloading">Downloading ({0})</sys:String>
     <sys:String x:Key="Queue_Filter_Completed">Completed ({0})</sys:String>
-    <sys:String x:Key="Queue_Filter_Failed">Failed ({0})</sys:String>
-    <sys:String x:Key="Queue_Filter_Deleted">Deleted ({0})</sys:String>
+    <sys:String x:Key="Queue_Filter_Failed">Failed / cancelled ({0})</sys:String>
+    <sys:String x:Key="Queue_Filter_Deleted">Trash ({0})</sys:String>
     <sys:String x:Key="Queue_Status_Deleted">Deleted</sys:String>
 
     <!-- Download state (localized from the DownloadState enum) -->
@@ -137,14 +137,14 @@
     <sys:String x:Key="Queue_Header_Actions">Actions</sys:String>
     <sys:String x:Key="Btn_CancelDownload">Cancel</sys:String>
     <sys:String x:Key="Btn_RetryTask">Retry</sys:String>
-    <sys:String x:Key="Btn_DeleteTask">Delete Task</sys:String>
-    <sys:String x:Key="Btn_DeleteLocalFile">🗑 Delete File</sys:String>
+    <sys:String x:Key="Btn_DeleteTask">Move to trash (keep file)</sys:String>
+    <sys:String x:Key="Btn_DeleteLocalFile">Delete local file…</sys:String>
     <sys:String x:Key="Btn_RestoreTask">Restore</sys:String>
-    <sys:String x:Key="Btn_PurgeTask">Delete Forever</sys:String>
-    <sys:String x:Key="Btn_RetryAll">↻ Retry failed</sys:String>
+    <sys:String x:Key="Btn_PurgeTask">Remove task permanently…</sys:String>
+    <sys:String x:Key="Btn_RetryAll">Retry all</sys:String>
     <sys:String x:Key="Tip_RetryAll">Re-queue every failed or cancelled task (finished and trashed ones are left alone)</sys:String>
-    <sys:String x:Key="Btn_CancelAll">⏹ Cancel all</sys:String>
-    <sys:String x:Key="Btn_EmptyTrash">🗑 Empty Trash</sys:String>
+    <sys:String x:Key="Btn_CancelAll">Cancel all</sys:String>
+    <sys:String x:Key="Btn_EmptyTrash">Empty trash</sys:String>
 
     <!-- Settings tab -->
     <sys:String x:Key="Settings_General">General Settings</sys:String>
@@ -162,7 +162,7 @@
     <sys:String x:Key="Settings_Player">Playback</sys:String>
     <sys:String x:Key="Settings_UseBuiltInPlayer">Use built-in player</sys:String>
     <sys:String x:Key="Settings_BuiltInPlayerHint">Disable to use system default player (e.g. PotPlayer, VLC, MPC)</sys:String>
-    <sys:String x:Key="Btn_SaveSettings">💾 Save Settings</sys:String>
+    <sys:String x:Key="Btn_SaveSettings">Save Settings</sys:String>
 
     <!-- Language switcher -->
     <sys:String x:Key="Language_Hint">Takes effect immediately and is remembered for the next launch</sys:String>
@@ -171,17 +171,39 @@
     <sys:String x:Key="Lang_ENUS">English</sys:String>
 
     <!-- Quick tips -->
-    <sys:String x:Key="Label_SupportedSites">Supported Sites</sys:String>
+    <sys:String x:Key="Label_SupportedSites">Supported sites</sys:String>
     <sys:String x:Key="Label_QuickTips">Quick tips:</sys:String>
     <sys:String x:Key="Tip_PasteUrl">- Paste a URL and click Fetch</sys:String>
     <sys:String x:Key="Tip_SearchTab">- Use Search tab to discover videos</sys:String>
     <sys:String x:Key="Tip_ClickResult">- Click a result to load its details</sys:String>
 
     <!-- Status bar -->
-    <sys:String x:Key="Status_Downloads">Downloads: </sys:String>
+    <sys:String x:Key="Status_Downloads">Active: </sys:String>
     <sys:String x:Key="Status_Results">Results: </sys:String>
 
     <!-- Generic -->
     <sys:String x:Key="Error_Generic">Error: {0}</sys:String>
 
+    <sys:String x:Key="Label_Link">Download by URL</sys:String>
+    <sys:String x:Key="Label_Preview">Video preview</sys:String>
+    <sys:String x:Key="Preview_Hint">Fetch a URL or select a result to see details and choose video quality.</sys:String>
+    <sys:String x:Key="Search_Title">Discover videos</sys:String>
+    <sys:String x:Key="Status_Idle">Ready</sys:String>
+    <sys:String x:Key="Queue_Play">Play</sys:String>
+    <sys:String x:Key="Queue_More">More actions</sys:String>
+    <sys:String x:Key="Queue_ConfirmFile">Permanently delete this local file?&#10;{0}&#10;&#10;This cannot be undone.</sys:String>
+    <sys:String x:Key="Queue_ConfirmPurge">Permanently remove “{0}”? The local file will be kept.</sys:String>
+    <sys:String x:Key="Queue_ClearHistory">Clear tab history</sys:String>
+    <sys:String x:Key="Queue_ClearTip">Clear history in this tab only. Keep files, active downloads and queued tasks.</sys:String>
+    <sys:String x:Key="Queue_ConfirmClear">Current tab: {0}&#10;Permanently remove {1} records?&#10;&#10;Files, active downloads and queued tasks will be kept. Downloaded markers will be cleared. This cannot be undone.</sys:String>
+    <sys:String x:Key="Queue_Cleared">Cleared {0} records. Files were kept.</sys:String>
+    <sys:String x:Key="Queue_ClearError">Could not clear history: {0}</sys:String>
+    <sys:String x:Key="Queue_ConfirmCancel">Cancel all active and queued downloads?</sys:String>
+    <sys:String x:Key="Queue_PlayError">Unable to play. Check the file and player.</sys:String>
+    <sys:String x:Key="Queue_SelectHint">Use Ctrl or Shift to select multiple tasks</sys:String>
+    <sys:String x:Key="Queue_Selection">{0} selected</sys:String>
+    <sys:String x:Key="Queue_Clear">Clear selection</sys:String>
+    <sys:String x:Key="Player_Loading">Opening…</sys:String>
+    <sys:String x:Key="Player_Failed">Unable to play this file. Check the file or try your default player.</sys:String>
+    <sys:String x:Key="Player_External">Open in default player</sys:String>
 </ResourceDictionary>

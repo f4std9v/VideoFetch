@@ -3,22 +3,20 @@
                     xmlns:behaviors="clr-namespace:VideoFetch.Behaviors">
 
     <!-- ═════════ Color Palette ═════════ -->
-    <Color x:Key="BgPrimaryColor">#1E1E2E</Color>
-    <Color x:Key="BgSecondaryColor">#252537</Color>
-    <Color x:Key="BgTertiaryColor">#2D2D44</Color>
-    <!-- 强调色：不要用更浅的紫。#7C6FF7 上压白字只有 3.0:1，
-         小字（按钮、筛选标签）按 WCAG 需要 4.5:1；这个值约 6:1。 -->
-    <Color x:Key="AccentColor">#5B4CD8</Color>
-    <Color x:Key="AccentHoverColor">#9B96F8</Color>
-    <Color x:Key="TextPrimaryColor">#E2E2F0</Color>
-    <Color x:Key="TextSecondaryColor">#9999AA</Color>
-    <Color x:Key="BorderColor">#3A3A55</Color>
-    <Color x:Key="SuccessColor">#4CAF50</Color>
-    <Color x:Key="ErrorColor">#F44336</Color>
-    <Color x:Key="WarningColor">#FF9800</Color>
+    <Color x:Key="BgPrimaryColor">#0D1118</Color>
+    <Color x:Key="BgSecondaryColor">#151B25</Color>
+    <Color x:Key="BgTertiaryColor">#202A38</Color>
+    <Color x:Key="AccentColor">#55E2C1</Color>
+    <Color x:Key="AccentHoverColor">#81F1D6</Color>
+    <Color x:Key="TextPrimaryColor">#EFF4FB</Color>
+    <Color x:Key="TextSecondaryColor">#9DAFC4</Color>
+    <Color x:Key="BorderColor">#2B3747</Color>
+    <Color x:Key="SuccessColor">#51D59F</Color>
+    <Color x:Key="ErrorColor">#FF808E</Color>
+    <Color x:Key="WarningColor">#FBC777</Color>
 
     <!-- Window Control Button Colors -->
-    <Color x:Key="TitleBarBtnHoverColor">#3A3A55</Color>
+    <Color x:Key="TitleBarBtnHoverColor">#2B3747</Color>
     <Color x:Key="CloseBtnHoverColor">#E81123</Color>
     <Color x:Key="CloseBtnPressedColor">#C50E1D</Color>
 
@@ -27,7 +25,7 @@
     <SolidColorBrush x:Key="BgTertiaryBrush" Color="{StaticResource BgTertiaryColor}"/>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/>
     <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
-    <SolidColorBrush x:Key="AccentSelectedRowBrush" Color="#3D3D5C"/>
+    <SolidColorBrush x:Key="AccentSelectedRowBrush" Color="#1A423F"/>
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}"/>
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}"/>
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}"/>
@@ -43,7 +41,7 @@
     <Style x:Key="BaseWindowStyle" TargetType="Window">
         <Setter Property="Background" Value="{StaticResource BgPrimaryBrush}"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI"/>
         <Setter Property="FontSize" Value="13"/>
         <!-- Use WindowChrome instead of AllowsTransparency to avoid breaking GridView rendering -->
         <Setter Property="WindowStyle" Value="None"/>
@@ -75,7 +73,7 @@
                             Width="46" Height="32">
                         <Path x:Name="Icon"
                               Data="M 16,16 L 30,16"
-                              Stroke="#9999AA"
+                              Stroke="#9DAFC4"
                               StrokeThickness="1.5"
                               Width="10" Height="2"
                               Stretch="Uniform"
@@ -83,11 +81,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="#3A3A55"/>
-                            <Setter TargetName="Icon" Property="Stroke" Value="#E2E2F0"/>
+                            <Setter TargetName="Bg" Property="Background" Value="#2B3747"/>
+                            <Setter TargetName="Icon" Property="Stroke" Value="#EFF4FB"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bg" Property="Background" Value="#2D2D44"/>
+                            <Setter TargetName="Bg" Property="Background" Value="#202A38"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -110,7 +108,7 @@
                         <!-- X icon: hardcoded gray, changes to white on hover via triggers -->
                         <Path x:Name="XIcon"
                               Data="M 18,11 L 28,21 M 28,11 L 18,21"
-                              Stroke="#9999AA"
+                              Stroke="#9DAFC4"
                               StrokeThickness="1.5"
                               Width="10" Height="10"
                               Stretch="Uniform"
@@ -135,7 +133,7 @@
     <!-- ═════════ TextBlock global ═════════ -->
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI"/>
     </Style>
 
     <!-- ═════════ Context menu (右键菜单) ═════════
@@ -259,7 +257,7 @@
     <!-- ═════════ Primary Button ═════════ -->
     <Style x:Key="PrimaryButtonStyle" TargetType="Button">
         <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
-        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Foreground" Value="#062520"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="20,10"/>
         <Setter Property="FontSize" Value="13"/>
@@ -271,15 +269,20 @@
                     <Border Background="{TemplateBinding Background}"
                             CornerRadius="8"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <ContentPresenter.Resources>
+                                <!-- Let generated button labels inherit the button's foreground. -->
+                                <Style TargetType="TextBlock"/>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Background" Value="{StaticResource AccentHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Background" Value="{StaticResource BgTertiaryBrush}"/>
-                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                            <Setter Property="Background" Value="#204944"/>
+                            <Setter Property="Foreground" Value="#96D6C8"/>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter Property="Opacity" Value="0.85"/>
@@ -339,7 +342,7 @@
 
     <!-- ═════════ TextBox ═════════ -->
     <Style TargetType="TextBox">
-        <Setter Property="Background" Value="{StaticResource BgSecondaryBrush}"/>
+        <Setter Property="Background" Value="{StaticResource BgPrimaryBrush}"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -354,11 +357,19 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="8">
-                        <ScrollViewer x:Name="PART_ContentHost"
-                                      Padding="{TemplateBinding Padding}"
-                                      VerticalAlignment="Center"/>
+                        <Grid>
+                            <TextBlock x:Name="Hint" Text="{TemplateBinding AutomationProperties.Name}"
+                                       Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                       Visibility="Collapsed" IsHitTestVisible="False"/>
+                            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center"/>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="Hint" Property="Visibility" Value="Visible"/>
+                        </Trigger>
                         <Trigger Property="IsFocused" Value="True">
                             <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
                         </Trigger>
@@ -390,7 +401,7 @@
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
                                     <Border x:Name="Border"
-                                            Background="{StaticResource BgSecondaryBrush}"
+                                            Background="{StaticResource BgPrimaryBrush}"
                                             BorderBrush="{StaticResource BorderBrush}"
                                             BorderThickness="1"
                                             CornerRadius="6">
@@ -488,7 +499,7 @@
                             <Setter TargetName="Border" Property="Background" Value="{StaticResource BgTertiaryBrush}"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Border" Property="Background" Value="{StaticResource AccentBrush}"/>
+                            <Setter TargetName="Border" Property="Background" Value="{StaticResource AccentSelectedRowBrush}"/>
                             <Setter Property="Foreground" Value="White"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -542,7 +553,7 @@
                                 <Thumb>
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border CornerRadius="3" Margin="2,0" Background="#4A4A6A"/>
+                                            <Border CornerRadius="3" Margin="2,0" Background="#506179"/>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
@@ -586,7 +597,7 @@
                                         <Thumb>
                                             <Thumb.Template>
                                                 <ControlTemplate TargetType="Thumb">
-                                                    <Border CornerRadius="3" Margin="0,3" Background="#4A4A6A"/>
+                                                    <Border CornerRadius="3" Margin="0,3" Background="#506179"/>
                                                 </ControlTemplate>
                                             </Thumb.Template>
                                         </Thumb>
@@ -631,7 +642,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{StaticResource AccentBrush}"/>
+                            <Setter Property="Background" Value="{StaticResource AccentSelectedRowBrush}"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Background" Value="{StaticResource BgTertiaryBrush}"/>

@@ -10,7 +10,7 @@
         <conv:EnumEqualsConverter x:Key="EnumEquals"/>
         <conv:IntGreaterThanZeroConverter x:Key="IntGtZero"/>
 
-        <!-- 迅雷式分类药丸 -->
+        <!-- Queue filters -->
         <Style x:Key="FilterPill" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
             <Setter Property="FontSize" Value="12"/>
@@ -19,98 +19,133 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bg" CornerRadius="12" Padding="11,4"
+                        <Border x:Name="Bg" CornerRadius="7" Padding="12,8"
                                 Background="Transparent"
-                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
-                            <ContentPresenter VerticalAlignment="Center"
-                                              HorizontalAlignment="Center"/>
+                                BorderBrush="Transparent" BorderThickness="1">
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bg" Property="Background" Value="{StaticResource BgTertiaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Bg" Property="Background" Value="{StaticResource AccentSelectedRowBrush}"/>
                                 <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                <Setter Property="Foreground" Value="White"/>
+                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="QueueRow" TargetType="ListViewItem" BasedOn="{StaticResource FlatListViewItemStyle}">
+            <Setter Property="Padding" Value="0,10"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style x:Key="RowAction" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="MinWidth" Value="56"/>
+        </Style>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="0,16,0,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Filter pills + actions -->
-        <Grid Grid.Row="0" Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterAllText}"
-                             IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.All}}"/>
-                <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterDownloadingText}"
-                             IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Downloading}}"/>
-                <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterCompletedText}"
-                             IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Completed}}"/>
-                <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterFailedText}"
-                             IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Failed}}"/>
-                <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterDeletedText}"
-                             IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Deleted}}"/>
-            </StackPanel>
-
-            <!-- 当前排序（点表头切换，这里给出"按什么排、哪个方向"的反馈） -->
-            <TextBlock Grid.Column="1" Text="{Binding QueueSortLabel}"
-                       HorizontalAlignment="Right" VerticalAlignment="Center"
-                       Margin="0,0,10,0" FontSize="11"
-                       ToolTip="{DynamicResource Tip_ClickHeaderToSort}"
-                       Foreground="{StaticResource TextSecondaryBrush}"/>
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="{Binding DeleteFilesText}"
-                        Click="DeleteFiles_Click"
-                        Style="{StaticResource DangerButtonStyle}" Padding="8,3"
-                        Margin="0,0,8,0"
-                        ToolTip="{DynamicResource Tip_DeleteFiles}"
-                        Visibility="{Binding DeletableSelectionCount, Converter={StaticResource IntGtZero}}"/>
-                <Button Content="{DynamicResource Btn_RetryAll}"
-                        Command="{Binding RetryAllFailedCommand}"
-                        Style="{StaticResource SecondaryButtonStyle}" Padding="8,3"
-                        Margin="0,0,8,0"
-                        ToolTip="{DynamicResource Tip_RetryAll}"
-                        Visibility="{Binding FailedCount, Converter={StaticResource IntGtZero}}"/>
-                <Button Content="{DynamicResource Btn_CancelAll}"
-                        Command="{Binding CancelAllDownloadsCommand}"
-                        Style="{StaticResource SecondaryButtonStyle}" Padding="8,3"
-                        Margin="0,0,8,0"
-                        Visibility="{Binding ActiveCount, Converter={StaticResource IntGtZero}}"/>
-                <Button Content="{DynamicResource Btn_EmptyTrash}"
-                        Command="{Binding EmptyTrashCommand}"
-                        Style="{StaticResource DangerButtonStyle}" Padding="8,3"
-                        Visibility="{Binding TrashCount, Converter={StaticResource IntGtZero}}"/>
-                <Button Content="{DynamicResource Btn_OpenFolder}"
-                        Command="{Binding OpenOutputFolderCommand}"
-                        Style="{StaticResource SecondaryButtonStyle}"
-                        Margin="8,0,0,0" Padding="8,3"/>
-            </StackPanel>
-        </Grid>
+        <StackPanel Margin="0,0,0,12">
+            <Border Background="{StaticResource BgSecondaryBrush}" CornerRadius="10" Padding="5">
+                <WrapPanel>
+                    <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterAllText}"
+                                 IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.All}}"/>
+                    <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterDownloadingText}"
+                                 IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Downloading}}"/>
+                    <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterCompletedText}"
+                                 IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Completed}}"/>
+                    <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterFailedText}"
+                                 IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Failed}}"/>
+                    <RadioButton Style="{StaticResource FilterPill}" GroupName="QueueFilter" Content="{Binding FilterDeletedText}"
+                                 IsChecked="{Binding QueueFilter, Converter={StaticResource EnumEquals}, ConverterParameter={x:Static models:QueueFilter.Deleted}}"/>
+                </WrapPanel>
+            </Border>
+            <DockPanel Margin="2,12,0,0" MinHeight="34">
+                <Button DockPanel.Dock="Right" Content="{DynamicResource Btn_OpenFolder}"
+                        Command="{Binding OpenOutputFolderCommand}" Style="{StaticResource SecondaryButtonStyle}" Padding="12,6"/>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{Binding QueueSortLabel}" ToolTip="{DynamicResource Tip_ClickHeaderToSort}"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                </StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsBatchSelection, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding QueueSelectionLabel}" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource AccentBrush}"/>
+                        <Button Content="{Binding DeleteFilesText}" Click="DeleteFiles_Click"
+                                Style="{StaticResource DangerButtonStyle}" Padding="10,6" Margin="0,0,8,0"
+                                ToolTip="{DynamicResource Tip_DeleteFiles}"
+                                Visibility="{Binding DeletableSelectionCount, Converter={StaticResource IntGtZero}}"/>
+                        <Button Content="{DynamicResource Queue_Clear}" Click="ClearSelection_Click"
+                                Style="{StaticResource SecondaryButtonStyle}" Padding="10,6"/>
+                    </StackPanel>
+                    <WrapPanel Visibility="{Binding IsBatchSelection, Converter={StaticResource InvertBoolToVis}}">
+                        <Button Content="{DynamicResource Btn_RetryAll}" Padding="12,6" Margin="0,0,8,0"
+                                Command="{Binding RetryAllFailedCommand}" ToolTip="{DynamicResource Tip_RetryAll}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding QueueFilter}" Value="{x:Static models:QueueFilter.Failed}">
+                                            <Setter Property="Visibility" Value="{Binding FailedCount, Converter={StaticResource IntGtZero}}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding QueueFilter}" Value="{x:Static models:QueueFilter.All}">
+                                            <Setter Property="Visibility" Value="{Binding FailedCount, Converter={StaticResource IntGtZero}}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="{DynamicResource Btn_CancelAll}" Padding="12,6" Margin="0,0,8,0"
+                                Click="CancelAll_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding QueueFilter}" Value="{x:Static models:QueueFilter.Downloading}">
+                                            <Setter Property="Visibility" Value="{Binding ActiveCount, Converter={StaticResource IntGtZero}}"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding QueueFilter}" Value="{x:Static models:QueueFilter.All}">
+                                            <Setter Property="Visibility" Value="{Binding ActiveCount, Converter={StaticResource IntGtZero}}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Click="ClearHistory_Click" Padding="12,6" Margin="0,0,8,0"
+                                ToolTip="{DynamicResource Queue_ClearTip}" ToolTipService.ShowOnDisabled="True"
+                                IsEnabled="{Binding CanClearHistory}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                    <Setter Property="Content" Value="{DynamicResource Queue_ClearHistory}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding QueueFilter}" Value="{x:Static models:QueueFilter.Deleted}">
+                                            <Setter Property="Content" Value="{DynamicResource Btn_EmptyTrash}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </WrapPanel>
+                </WrapPanel>
+            </DockPanel>
+        </StackPanel>
 
         <!-- Download list -->
         <Grid Grid.Row="1">
             <ListView x:Name="QueueList" ItemsSource="{Binding QueueItemsView}"
                       Background="Transparent" BorderThickness="0"
-                      ItemContainerStyle="{StaticResource FlatListViewItemStyle}"
-                      MouseDoubleClick="QueueList_MouseDoubleClick"
-                      SelectionMode="Extended"
+                      ItemContainerStyle="{StaticResource QueueRow}"
+                      PreviewMouseDoubleClick="QueueList_MouseDoubleClick"
+                      SelectionMode="Extended" AutomationProperties.HelpText="{DynamicResource Queue_SelectHint}"
                       SelectionChanged="QueueList_SelectionChanged"
                       GridViewColumnHeader.Click="QueueHeader_Click"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
@@ -124,7 +159,75 @@
                                     <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"
                                                ToolTip="{Binding Title}"
                                                Foreground="{StaticResource TextPrimaryBrush}"
-                                               Padding="6,4" FontSize="12"/>
+                                               Padding="6,4" FontSize="13" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="ColStatus" Header="{DynamicResource Queue_Header_Status}" Width="110">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:DownloadItem}">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <!-- Status text can be long ("Failed: Response status
+                                             code does not indicate success…"), so ellipsize it
+                                             and show the full text in a tooltip instead of
+                                             clipping mid-glyph. -->
+                                        <TextBlock Text="{Binding Status}" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding Status}"
+                                                   Foreground="{Binding State, Converter={StaticResource StateToColor}}"
+                                                   Padding="6,2"/>
+                                        <TextBlock Text="{Binding Speed}" Visibility="{Binding IsActive, Converter={StaticResource BoolToVis}}" FontSize="10"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" Padding="6,0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn x:Name="ColProgress" Header="{DynamicResource Queue_Header_Progress}" Width="100">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:DownloadItem}">
+                                    <StackPanel VerticalAlignment="Center" Margin="4,0">
+                                        <TextBlock Text="{Binding Progress, StringFormat={}{0:0}%}" HorizontalAlignment="Center"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,0,0,4"/>
+                                        <ProgressBar Value="{Binding Progress}" Maximum="100" Height="4"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Header="{DynamicResource Queue_Header_Actions}" Width="132">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type models:DownloadItem}">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Button Content="{DynamicResource Btn_CancelDownload}" Style="{StaticResource RowAction}"
+                                                Command="{Binding DataContext.CancelDownloadCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}"/>
+                                        <Grid Visibility="{Binding IsInTrash, Converter={StaticResource InvertBoolToVis}}">
+                                            <Button Content="{DynamicResource Btn_RetryTask}" Style="{StaticResource RowAction}"
+                                                    Command="{Binding DataContext.RetryTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                    Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}"/>
+                                        </Grid>
+                                        <Button Content="{DynamicResource Queue_Play}" Style="{StaticResource RowAction}"
+                                                Click="Play_Click"
+                                                Visibility="{Binding CanDeleteFile, Converter={StaticResource BoolToVis}}"/>
+                                        <Button Content="{DynamicResource Btn_RestoreTask}" Style="{StaticResource RowAction}"
+                                                Command="{Binding DataContext.RestoreTaskCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                                Visibility="{Binding CanRestore, Converter={StaticResource BoolToVis}}"/>
+                                        <Button Content="•••" Style="{StaticResource SecondaryButtonStyle}" Margin="5,0,0,0" Padding="7,4"
+                                                ToolTip="{DynamicResource Queue_More}" AutomationProperties.Name="{DynamicResource Queue_More}"
+                                                Visibility="{Binding IsActive, Converter={StaticResource InvertBoolToVis}}" Click="More_Click">
+                                            <Button.ContextMenu>
+                                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                    <MenuItem Header="{DynamicResource Player_External}" Click="OpenExternal_Click"
+                                                              Visibility="{Binding CanDeleteFile, Converter={StaticResource BoolToVis}}"/>
+                                                    <MenuItem Header="{DynamicResource Btn_DeleteTask}" Click="DeleteTask_Click"
+                                                              Visibility="{Binding CanDelete, Converter={StaticResource BoolToVis}}"/>
+                                                    <MenuItem Header="{DynamicResource Btn_DeleteLocalFile}" Click="DeleteLocalFile_Click"
+                                                              Visibility="{Binding CanDeleteFile, Converter={StaticResource BoolToVis}}"/>
+                                                    <MenuItem Header="{DynamicResource Btn_PurgeTask}" Click="PurgeTask_Click"
+                                                              Visibility="{Binding IsInTrash, Converter={StaticResource BoolToVis}}"/>
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                        </Button>
+                                    </StackPanel>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
@@ -147,34 +250,6 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn x:Name="ColProgress" Header="{DynamicResource Queue_Header_Progress}" Width="100">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate DataType="{x:Type models:DownloadItem}">
-                                    <ProgressBar Value="{Binding Progress}" Maximum="100"
-                                                 Height="6" Width="80"
-                                                 HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
-                        <GridViewColumn x:Name="ColStatus" Header="{DynamicResource Queue_Header_Status}" Width="110">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate DataType="{x:Type models:DownloadItem}">
-                                    <StackPanel>
-                                        <!-- Status text can be long ("Failed: Response status
-                                             code does not indicate success…"), so ellipsize it
-                                             and show the full text in a tooltip instead of
-                                             clipping mid-glyph. -->
-                                        <TextBlock Text="{Binding Status}" FontSize="11"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTip="{Binding Status}"
-                                                   Foreground="{Binding State, Converter={StaticResource StateToColor}}"
-                                                   Padding="6,2"/>
-                                        <TextBlock Text="{Binding Speed}" FontSize="10"
-                                                   Foreground="{StaticResource TextSecondaryBrush}" Padding="6,0"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
                         <GridViewColumn x:Name="ColDownloadTime" Header="{DynamicResource Queue_Header_DownloadTime}" Width="125">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type models:DownloadItem}">
@@ -185,72 +260,6 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Header="{DynamicResource Queue_Header_Actions}" Width="190">
-                            <GridViewColumn.CellTemplate>
-                                <DataTemplate DataType="{x:Type models:DownloadItem}">
-                                    <Grid>
-                                        <!-- 正常任务：按状态给不同动作
-                                             下载中 → 取消
-                                             失败/取消 → 重试 + 删除任务
-                                             已完成 → 删除任务 + 删除文件 -->
-                                        <StackPanel Orientation="Horizontal"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                    Visibility="{Binding IsInTrash, Converter={StaticResource InvertBoolToVis}}">
-                                            <Button Content="{DynamicResource Btn_CancelDownload}"
-                                                    Command="{Binding DataContext.CancelDownloadCommand,
-                                                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource SecondaryButtonStyle}"
-                                                    FontSize="10" Padding="5,2"
-                                                    Visibility="{Binding CanCancel, Converter={StaticResource BoolToVis}}"/>
-                                            <Button Content="{DynamicResource Btn_RetryTask}"
-                                                    Command="{Binding DataContext.RetryTaskCommand,
-                                                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource SecondaryButtonStyle}"
-                                                    FontSize="10" Padding="5,2"
-                                                    Visibility="{Binding CanRetry, Converter={StaticResource BoolToVis}}"/>
-                                            <Button Content="{DynamicResource Btn_DeleteTask}"
-                                                    Command="{Binding DataContext.DeleteTaskCommand,
-                                                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource SecondaryButtonStyle}"
-                                                    Margin="4,0,0,0"
-                                                    FontSize="10" Padding="5,2"
-                                                    Visibility="{Binding CanDelete, Converter={StaticResource BoolToVis}}"/>
-                                            <Button Content="{DynamicResource Btn_DeleteLocalFile}"
-                                                    Command="{Binding DataContext.DeleteLocalFileCommand,
-                                                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource DangerButtonStyle}"
-                                                    Margin="4,0,0,0"
-                                                    FontSize="10" Padding="5,2"
-                                                    Visibility="{Binding CanDeleteFile, Converter={StaticResource BoolToVis}}"/>
-                                        </StackPanel>
-
-                                        <!-- 回收站：恢复 / 彻底删除 -->
-                                        <StackPanel Orientation="Horizontal"
-                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                    Visibility="{Binding IsInTrash, Converter={StaticResource BoolToVis}}">
-                                            <Button Content="{DynamicResource Btn_RestoreTask}"
-                                                    Command="{Binding DataContext.RestoreTaskCommand,
-                                                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource SecondaryButtonStyle}"
-                                                    FontSize="10" Padding="5,2"
-                                                    Visibility="{Binding CanRestore, Converter={StaticResource BoolToVis}}"/>
-                                            <Button Content="{DynamicResource Btn_PurgeTask}"
-                                                    Command="{Binding DataContext.PurgeTaskCommand,
-                                                            RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Style="{StaticResource DangerButtonStyle}"
-                                                    Margin="4,0,0,0"
-                                                    FontSize="10" Padding="5,2"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </DataTemplate>
-                            </GridViewColumn.CellTemplate>
-                        </GridViewColumn>
                     </GridView>
                 </ListView.View>
             </ListView>
@@ -258,9 +267,12 @@
             <!-- Empty state (follows the selected category) -->
             <Border Background="Transparent"
                     Visibility="{Binding IsCurrentViewEmpty, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding QueueEmptyText}"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE896;" Foreground="{StaticResource AccentBrush}"
+                               FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                    <TextBlock Text="{Binding QueueEmptyText}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center"/>
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

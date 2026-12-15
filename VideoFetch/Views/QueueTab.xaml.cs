@@ -45,7 +45,9 @@ public partial class QueueTab : UserControl
         if (QueueList == null) return;
 
         var wanted = vm.QueueSelection.Where(i => QueueList.Items.Contains(i)).ToList();
-        if (wanted.Count == 0) return;
+        if (wanted.Count != vm.QueueSelection.Count || wanted.Count(i => i.CanDeleteFile) != vm.DeletableSelectionCount)
+            vm.UpdateQueueSelection(wanted);
+        if (wanted.Count == 0 && QueueList.SelectedItems.Count == 0) return;
 
         _restoringSelection = true;
         try
@@ -99,7 +101,8 @@ public partial class QueueTab : UserControl
     {
         if (DataContext is not MainViewModel vm) return;
 
-        var count = vm.DeletableSelectionCount;
+        var targets = vm.QueueSelection.Where(item => item.CanDeleteFile).ToArray();
+        var count = targets.Length;
         if (count == 0) return;
 
         var result = MessageBox.Show(
@@ -107,32 +110,110 @@ public partial class QueueTab : UserControl
             LanguageService.GetString("Confirm_DeleteFiles_Title"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
 
+        // 对话框打开期间可能有其他选中任务下载完成，只删除用户确认过的文件。
         if (result == MessageBoxResult.Yes)
-            vm.DeleteSelectedFilesCommand.Execute(null);
+            vm.DeleteConfirmedFiles(targets);
+    }
+
+    private void ClearSelection_Click(object sender, RoutedEventArgs e) => QueueList.UnselectAll();
+
+    private static bool Confirm(string key, string title, object? value = null)
+        => MessageBox.Show(string.Format(LanguageService.GetString(key), value),
+            LanguageService.GetString(title), MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    private void CancelAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && Confirm("Queue_ConfirmCancel", "Btn_CancelAll"))
+            vm.CancelAllDownloadsCommand.Execute(null);
+    }
+
+    private void ClearHistory_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm) return;
+        var targets = vm.CaptureHistory();
+        if (targets.Length == 0) return;
+
+        var page = vm.QueueFilter switch
+        {
+            QueueFilter.Completed => vm.FilterCompletedText,
+            QueueFilter.Failed => vm.FilterFailedText,
+            QueueFilter.Deleted => vm.FilterDeletedText,
+            _ => vm.FilterAllText
+        };
+        var message = string.Format(LanguageService.GetString("Queue_ConfirmClear"), page, targets.Length);
+        if (MessageBox.Show(message, LanguageService.GetString("Queue_ClearHistory"),
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+            vm.ClearHistory(targets);
+    }
+
+    private void More_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ContextMenu: { } menu } button) return;
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void DeleteTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: DownloadItem { CanDelete: true } item })
+            vm.DeleteTaskCommand.Execute(item);
+    }
+
+    private void DeleteLocalFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: DownloadItem { CanDeleteFile: true } item }
+            && Confirm("Queue_ConfirmFile", "Confirm_DeleteFiles_Title", item.OutputPath))
+            vm.DeleteConfirmedFiles(new[] { item });
+    }
+
+    private void PurgeTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: DownloadItem { IsInTrash: true } item }
+            && Confirm("Queue_ConfirmPurge", "Btn_PurgeTask", item.Title))
+            vm.PurgeTaskCommand.Execute(item);
+    }
+
+    private void Play_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: DownloadItem item }) Play(item);
     }
 
     private void QueueList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        // 双击表头/空白/滚动条不该当成「打开这一行」
-        if (!RowHitTest.IsRow(e.OriginalSource)) return;
+        if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source) return;
+        if (ItemsControl.ContainerFromElement(QueueList, source) is not ListViewItem { DataContext: DownloadItem item }) return;
+        for (var node = source; node != null && node is not ListViewItem; node = node is System.Windows.Media.Visual
+            ? System.Windows.Media.VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+            if (node is Button) return;
+        if (!item.IsCompleted || item.IsInTrash) return;
+        e.Handled = true;
+        Play(item);
+    }
 
-        if (sender is not ListView lv || lv.SelectedItem is not DownloadItem item) return;
-        if (!item.IsCompleted || string.IsNullOrWhiteSpace(item.OutputPath)) return;
-        if (!System.IO.File.Exists(item.OutputPath)) return;
+    private void OpenExternal_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem { DataContext: DownloadItem item }) Play(item, useSystemPlayer: true);
+    }
 
-        var vm = DataContext as ViewModels.MainViewModel;
-        bool useBuiltIn = vm?.Settings.UseBuiltInPlayer == true;
-
-        if (useBuiltIn)
+    private void Play(DownloadItem item, bool useSystemPlayer = false)
+    {
+        if (!item.IsCompleted || item.IsInTrash || DataContext is not MainViewModel vm) return;
+        try
         {
-            // 把设置实例传进去：播放器改音量时能写回 PlayerVolume
-            var player = new VideoPlayerWindow(vm?.Settings);
-            player.Play(item.OutputPath);
-            player.Show();
-        }
-        else
-        {
-            try
+            if (!System.IO.File.Exists(item.OutputPath))
+            {
+                vm.FetchStatusMessage = LanguageService.GetString("Queue_PlayError");
+                return;
+            }
+            if (!useSystemPlayer && vm.Settings.UseBuiltInPlayer)
+            {
+                var player = new VideoPlayerWindow(vm.Settings);
+                player.Play(item.OutputPath);
+                player.Show();
+            }
+            else
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
@@ -140,7 +221,11 @@ public partial class QueueTab : UserControl
                     UseShellExecute = true
                 });
             }
-            catch { }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("播放失败", ex);
+            vm.FetchStatusMessage = LanguageService.GetString("Queue_PlayError");
         }
     }
 }

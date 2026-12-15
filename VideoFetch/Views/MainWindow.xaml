@@ -4,7 +4,7 @@
         xmlns:vm="clr-namespace:VideoFetch.ViewModels"
         xmlns:views="clr-namespace:VideoFetch.Views"
         xmlns:conv="clr-namespace:VideoFetch.Converters"
-        Title="{DynamicResource AppTitle}"
+        Title="{DynamicResource AppTitle}" Icon="/VideoFetch;component/favicon.ico"
         Width="1280" Height="791"
         MinWidth="960" MinHeight="594"
         WindowStartupLocation="CenterScreen"
@@ -20,17 +20,16 @@
     </Window.Resources>
 
     <!-- ══ ROOT LAYOUT ══════════════════════════════════════ -->
-    <Grid>
+    <Grid Background="{StaticResource BgPrimaryBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="38"/>   <!-- Title bar -->
-            <RowDefinition Height="Auto"/> <!-- Header toolbar -->
             <RowDefinition Height="*"/>    <!-- Content -->
             <RowDefinition Height="Auto"/> <!-- Status bar -->
         </Grid.RowDefinitions>
 
         <!-- ════════════ TITLE BAR ════════════ -->
-        <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}">
-            <Grid Margin="16,0,0,0">
+        <Border Grid.Row="0" Background="{StaticResource BgSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid Margin="20,0,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -38,11 +37,8 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
                             MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
-                    <Border Width="22" Height="22" CornerRadius="5" Background="{StaticResource AccentBrush}">
-                        <TextBlock Text="VF" Foreground="White" FontWeight="Bold"
-                                   FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <TextBlock Text="{DynamicResource HeaderTitle}" FontSize="12" FontWeight="Medium"
+                    <Image Width="22" Height="22" Source="{Binding Icon, ElementName=mainWindow}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="{DynamicResource HeaderTitle}" FontSize="15" FontWeight="Bold"
                                VerticalAlignment="Center" Margin="8,0,0,0"
                                Foreground="{StaticResource TextPrimaryBrush}"/>
                     <TextBlock Text="{Binding AppVersion, StringFormat=v{0}}" FontSize="10" Margin="6,0,0,0"
@@ -61,75 +57,48 @@
             </Grid>
         </Border>
 
-        <!-- ════════════ HEADER TOOLBAR ════════════ -->
-        <Border Grid.Row="1" Background="{StaticResource BgSecondaryBrush}"
-                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,1" Padding="20,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Grid Grid.Column="0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox Grid.Column="0" Text="{Binding UrlInput, UpdateSourceTrigger=PropertyChanged}"
-                             VerticalAlignment="Center" x:Name="UrlBox">
-                        <TextBox.InputBindings>
-                            <KeyBinding Key="Return" Command="{Binding FetchCommand}"/>
-                        </TextBox.InputBindings>
-                    </TextBox>
-                    <Button Grid.Column="1" Content="{DynamicResource Btn_PasteUrl}"
-                            Command="{Binding PasteUrlCommand}" Style="{StaticResource SecondaryButtonStyle}"
-                            Margin="8,0,0,0" VerticalAlignment="Center"/>
-                    <Button Grid.Column="2" Content="{DynamicResource Btn_FetchInfo}"
-                            Command="{Binding FetchCommand}" Style="{StaticResource PrimaryButtonStyle}"
-                            Margin="8,0,0,0" VerticalAlignment="Center"/>
-                </Grid>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                            Visibility="{Binding IsFetching, Converter={StaticResource BoolToVis}}" Margin="16,0,0,0">
-                    <TextBlock Text="{DynamicResource Status_Fetching}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
-                </StackPanel>
-            </Grid>
-        </Border>
-
         <!-- ════════════ MAIN CONTENT ════════════ -->
-        <Grid Grid.Row="2" x:Name="ContentArea">
+        <Grid Grid.Row="1" x:Name="ContentArea">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="340" MinWidth="260"/>
+                <ColumnDefinition Width="320" MinWidth="280" MaxWidth="420"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- Left: Download panel -->
-            <views:DownloadTab Grid.Column="0"/>
+            <views:DownloadTab Grid.Column="0" Background="{StaticResource BgSecondaryBrush}"/>
 
             <!-- Resizer -->
-            <GridSplitter Grid.Column="1" Width="1" Background="{StaticResource BorderBrush}"
+            <GridSplitter Grid.Column="1" Width="4" Background="Transparent"
                           VerticalAlignment="Stretch" HorizontalAlignment="Center"/>
 
             <!-- Right: Tabs -->
-            <TabControl Grid.Column="2" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedTab}">
+            <TabControl Grid.Column="2" Padding="0" Margin="16,0,20,0" Background="Transparent" BorderThickness="0" SelectedIndex="{Binding SelectedTab}">
                 <TabControl.Resources>
                     <Style TargetType="TabItem">
                         <Setter Property="Background" Value="Transparent"/>
                         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
                         <Setter Property="BorderThickness" Value="0"/>
-                        <Setter Property="Padding" Value="14,9"/>
-                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Padding" Value="16,16"/>
+                        <Setter Property="FontSize" Value="14"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="TabItem">
-                                    <Border x:Name="Border" Padding="{TemplateBinding Padding}"
+                                    <Border Background="Transparent" x:Name="Border" Padding="{TemplateBinding Padding}"
                                             BorderBrush="Transparent" BorderThickness="0,0,0,2">
-                                        <ContentPresenter ContentSource="Header"/>
+                                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                                            <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{TemplateBinding Foreground}"/>
+                                            <TextBlock Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"/>
+                                        </StackPanel>
                                     </Border>
                                     <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                        </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
                                             <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -138,34 +107,48 @@
                     </Style>
                 </TabControl.Resources>
 
-                <TabItem Header="{DynamicResource Tab_Search}">
+                <TabItem Header="{DynamicResource Tab_Search}" Tag="&#xE721;">
                     <views:SearchTab/>
                 </TabItem>
-                <TabItem Header="{DynamicResource Tab_Category}">
+                <TabItem Header="{DynamicResource Tab_Category}" Tag="&#xE80A;">
                     <views:CategoryTab/>
                 </TabItem>
-                <TabItem Header="{DynamicResource Tab_Queue}">
+                <TabItem Header="{DynamicResource Tab_Queue}" Tag="&#xE896;">
                     <views:QueueTab/>
                 </TabItem>
-                <TabItem Header="{DynamicResource Tab_Settings}">
+                <TabItem Header="{DynamicResource Tab_Settings}" Tag="&#xE713;">
                     <views:SettingsTab/>
                 </TabItem>
             </TabControl>
         </Grid>
 
         <!-- ════════════ STATUS BAR ════════════ -->
-        <Border Grid.Row="3" Background="{StaticResource BgSecondaryBrush}"
+        <Border Grid.Row="2" Background="{StaticResource BgSecondaryBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,5">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="{Binding FetchStatusMessage}" FontSize="11"
-                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                <DockPanel Margin="4,1,16,1">
+                    <Ellipse Width="7" Height="7" Fill="{StaticResource AccentBrush}" Margin="0,0,8,0"/>
+                    <TextBlock FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding FetchStatusMessage}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                <Setter Property="Text" Value="{Binding FetchStatusMessage}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding FetchStatusMessage}" Value="">
+                                        <Setter Property="Text" Value="{DynamicResource Status_Idle}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DockPanel>
                 <TextBlock Grid.Column="1" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center">
                     <Run Text="{DynamicResource Status_Downloads}"/>
-                    <Run Text="{Binding DownloadItems.Count, Mode=OneWay}"/>
+                    <Run Text="{Binding ActiveCount, Mode=OneWay}"/>
                     <Run Text="  |  "/>
                     <Run Text="{DynamicResource Status_Results}"/>
                     <Run Text="{Binding SearchResults.Count, Mode=OneWay}"/>

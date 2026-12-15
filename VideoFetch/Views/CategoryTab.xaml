@@ -27,7 +27,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="0,16,0,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -36,7 +36,7 @@
         </Grid.RowDefinitions>
 
         <!-- ══ Toolbar: site select + load categories ══ -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12" Padding="10">
             <Grid Margin="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="130"/>
@@ -47,7 +47,7 @@
                 <ComboBox Grid.Column="0"
                           ItemsSource="{Binding SupportedSites}"
                           SelectedItem="{Binding CategorySite}"
-                          VerticalAlignment="Center" FontSize="12"/>
+                          VerticalAlignment="Center" FontSize="13" MinHeight="40"/>
                 <Button Grid.Column="1" Content="{DynamicResource Btn_LoadCategories}"
                         Command="{Binding LoadCategoriesCommand}"
                         Style="{StaticResource PrimaryButtonStyle}"
@@ -60,7 +60,7 @@
                           SelectedValue="{Binding DurationFilter}"
                           Visibility="{Binding ShowCategoryDurationFilter, Converter={StaticResource BoolToVis}}"
                           ToolTip="{DynamicResource Dur_Tooltip}"
-                          Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12"/>
+                          Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" MinHeight="40"/>
             </Grid>
         </Border>
 
@@ -197,7 +197,7 @@
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type models:SearchResult}">
                                     <Border Width="92" Height="52" CornerRadius="3"
-                                            Background="#202028" ClipToBounds="True">
+                                            Background="{StaticResource BgPrimaryBrush}" ClipToBounds="True">
                                         <Image Source="{Binding ThumbnailImage}"
                                                Stretch="UniformToFill"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -258,10 +258,12 @@
             <!-- Empty state -->
             <Border Grid.Row="1" Grid.RowSpan="2" Background="Transparent"
                     Visibility="{Binding HasCategoryResults, Converter={StaticResource InvertBoolToVis}, FallbackValue=Visible}">
-                <TextBlock Text="{DynamicResource Empty_CategoryResults}"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="13" HorizontalAlignment="Center"
-                           VerticalAlignment="Center" TextAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE80A;" Foreground="{StaticResource AccentBrush}"
+                               FontSize="32" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                    <TextBlock Text="{DynamicResource Empty_CategoryResults}" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" TextAlignment="Center"/>
+                </StackPanel>
             </Border>
 
             <!-- Load more -->

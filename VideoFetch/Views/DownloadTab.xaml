@@ -8,79 +8,111 @@
         <conv:NotNullOrEmptyConverter x:Key="NotNullOrEmpty"/>
     </UserControl.Resources>
 
-    <!-- Left panel: video info + supported sites -->
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
 
-        <!-- Video info card -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="12,8,6,6">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- Idle state -->
-                <StackPanel Visibility="{Binding HasVideoInfo, Converter={StaticResource InvertBoolToVis}}"
-                            HorizontalAlignment="Center" Margin="0,24">
-                    <TextBlock Text="{DynamicResource Empty_SearchResults}"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
-                               MaxWidth="280"/>
-                    <TextBlock Margin="0,8,0,0"
-                               Foreground="{StaticResource ErrorBrush}"
-                               FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
-                               Text="{Binding FetchStatusMessage}"
-                               Visibility="{Binding FetchStatusMessage, Converter={StaticResource NotNullOrEmpty}}"/>
-                </StackPanel>
-
-                <!-- Video loaded state -->
-                <StackPanel Visibility="{Binding HasVideoInfo, Converter={StaticResource BoolToVis}}">
-                    <Border CornerRadius="8" Margin="0,0,0,10" ClipToBounds="True" MaxHeight="150">
-                        <Image Source="{Binding ThumbnailUrl}" Stretch="UniformToFill"/>
-                    </Border>
-                    <TextBlock Text="{Binding VideoInfo.Title}" TextWrapping="Wrap"
-                               FontSize="13" FontWeight="Medium" MaxHeight="56"
-                               Foreground="{StaticResource TextPrimaryBrush}"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                        <TextBlock Text="{Binding VideoInfo.Author}" Foreground="{StaticResource AccentBrush}" FontSize="11"/>
-                        <TextBlock Text=" · " Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
-                        <TextBlock Text="{Binding VideoInfo.Duration}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
-                        <TextBlock Text=" · " Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
-                        <TextBlock Text="{Binding VideoInfo.Site}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
-                    </StackPanel>
-                    <Separator Margin="0,10"/>
-                    <Label Content="{DynamicResource Label_QualitySelect}" FontSize="12"/>
-                    <ComboBox ItemsSource="{Binding AvailableQualities}"
-                              SelectedItem="{Binding SelectedQuality}"
-                              DisplayMemberPath="Label" Margin="0,0,0,10"/>
-                    <Button Content="{DynamicResource Btn_Download}"
-                            Command="{Binding DownloadCommand}"
-                            Style="{StaticResource PrimaryButtonStyle}"
-                            HorizontalAlignment="Stretch"/>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Supported sites info -->
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="12,6,6,10" VerticalAlignment="Top">
-            <StackPanel>
-                <TextBlock Text="{DynamicResource Label_SupportedSites}" FontSize="12" FontWeight="Medium"
-                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6"/>
-                <TextBlock Text="91Pinse · PornHub · XVideos · XNXX" FontSize="12"
-                           Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"/>
-                <Separator Margin="0,8"/>
-                <TextBlock Text="{DynamicResource Label_QuickTips}" FontSize="11" FontWeight="Medium"
-                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-                <TextBlock Text="{DynamicResource Tip_PasteUrl}" FontSize="11"
-                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
-                <TextBlock Text="{DynamicResource Tip_SearchTab}" FontSize="11" Margin="0,2,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
-                <TextBlock Text="{DynamicResource Tip_ClickResult}" FontSize="11" Margin="0,2,0,0"
-                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="20,16">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <TextBlock Text="&#xE71B;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource Label_Link}" Margin="9,0,0,0" FontSize="16" FontWeight="SemiBold"/>
             </StackPanel>
-        </Border>
-    </Grid>
+            <TextBox Text="{Binding UrlInput, UpdateSourceTrigger=PropertyChanged}" Height="40"
+                     AutomationProperties.Name="{DynamicResource UrlPlaceholder}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding FetchCommand}"/>
+                </TextBox.InputBindings>
+            </TextBox>
+            <UniformGrid Rows="1" Margin="0,10,0,0">
+                <Button Content="{DynamicResource Btn_PasteUrl}" Command="{Binding PasteUrlCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Padding="4,9" FontSize="13" Margin="0,0,5,0"/>
+                <Button Content="{DynamicResource Btn_FetchInfo}" Command="{Binding FetchCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" Padding="4,9" Margin="5,0,0,0"/>
+            </UniformGrid>
+            <TextBlock Text="{Binding FetchStatusMessage}" TextWrapping="Wrap" Margin="0,8,0,0"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Visibility="{Binding FetchStatusMessage, Converter={StaticResource NotNullOrEmpty}}"/>
+            <Separator Margin="0,16"/>
+            <TextBlock Text="{DynamicResource Label_Preview}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+            <StackPanel Visibility="{Binding HasVideoInfo, Converter={StaticResource InvertBoolToVis}}">
+                <Viewbox Stretch="Uniform">
+                    <Canvas Width="280" Height="158">
+                        <Canvas.Clip>
+                            <RectangleGeometry Rect="0,0,280,158" RadiusX="10" RadiusY="10"/>
+                        </Canvas.Clip>
+                        <Canvas.Background>
+                            <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                <GradientStop Color="#192942" Offset="0"/>
+                                <GradientStop Color="#39888B" Offset="0.75"/>
+                                <GradientStop Color="#65C9AE" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Canvas.Background>
+                        <Ellipse Width="41" Height="41" Canvas.Left="187" Canvas.Top="34" Fill="#ACF6DD"/>
+                        <Path Fill="#BDE9FA" Data="M38,39h2v2h-2z M86,23h1v1h-1z M110,51h2v2h-2z M243,26h2v2h-2z M164,18h1v1h-1z M70,57h1v1h-1z"/>
+                        <Path Fill="#36757D" Data="M0,87 L43,61 76,86 93,79 124,97 174,67 214,82 251,54 280,71 V158 H0Z"/>
+                        <Path Fill="#235262" Data="M0,72 L29,90 50,83 102,112 143,101 184,115 244,80 280,97 V158 H0Z"/>
+                        <Path Fill="#163649" Data="M0,94 L58,124 76,119 127,140 202,114 225,120 280,89 V158 H0Z"/>
+                        <Path Fill="#102638" Data="M0,117 L55,131 117,158 H0Z M151,158 L280,116 V158Z"/>
+                        <Ellipse Width="50" Height="50" Canvas.Left="115" Canvas.Top="54" Stroke="#88FFFFFF" Fill="#80111F30"/>
+                        <Path Fill="White" Data="M134,68 L151,79 134,90Z"/>
+                    </Canvas>
+                </Viewbox>
+                <TextBlock Text="{DynamicResource Preview_Hint}" TextAlignment="Center" Margin="6,10,6,0"
+                           FontSize="13" LineHeight="22" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"/>
+            </StackPanel>
+
+            <!-- Video loaded state -->
+            <StackPanel Visibility="{Binding HasVideoInfo, Converter={StaticResource BoolToVis}}">
+                <Border CornerRadius="8" Margin="0,0,0,10" ClipToBounds="True" MaxHeight="150">
+                    <Image Source="{Binding ThumbnailUrl}" Stretch="UniformToFill"/>
+                </Border>
+                <TextBlock Text="{Binding VideoInfo.Title}" TextWrapping="Wrap"
+                           FontSize="13" FontWeight="Medium" MaxHeight="56"
+                           Foreground="{StaticResource TextPrimaryBrush}"/>
+                <WrapPanel Margin="0,5,0,0">
+                    <TextBlock Text="{Binding VideoInfo.Author}" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" FontSize="11"/>
+                    <TextBlock Text=" · " Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock Text="{Binding VideoInfo.Duration}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock Text=" · " Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock Text="{Binding VideoInfo.Site}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                </WrapPanel>
+                <Separator Margin="0,10"/>
+                <Label Content="{DynamicResource Label_QualitySelect}" FontSize="12"/>
+                <ComboBox ItemsSource="{Binding AvailableQualities}"
+                          SelectedItem="{Binding SelectedQuality}"
+                          DisplayMemberPath="Label" Margin="0,0,0,10"/>
+                <Button Content="{DynamicResource Btn_Download}"
+                        Command="{Binding DownloadCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        HorizontalAlignment="Stretch"/>
+            </StackPanel>
+
+            <Separator Margin="0,16"/>
+            <TextBlock Text="{DynamicResource Label_SupportedSites}" FontSize="14" FontWeight="SemiBold"/>
+            <UniformGrid Columns="2" Margin="-4,10,-4,0">
+                <Border Background="{StaticResource BgTertiaryBrush}" CornerRadius="7" Margin="4" Padding="10,9">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#55E2C1" Margin="0,0,9,0"/>
+                        <TextBlock Text="91Pinse" FontSize="13"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{StaticResource BgTertiaryBrush}" CornerRadius="7" Margin="4" Padding="10,9">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#FFB55A" Margin="0,0,9,0"/>
+                        <TextBlock Text="PornHub" FontSize="13"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{StaticResource BgTertiaryBrush}" CornerRadius="7" Margin="4" Padding="10,9">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#FF7783" Margin="0,0,9,0"/>
+                        <TextBlock Text="XVideos" FontSize="13"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{StaticResource BgTertiaryBrush}" CornerRadius="7" Margin="4" Padding="10,9">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="#79ACFF" Margin="0,0,9,0"/>
+                        <TextBlock Text="XNXX" FontSize="13"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

@@ -598,6 +598,22 @@ public class DownloadQueueService
         return trash.Count;
     }
 
+    /// <summary>按确认时的快照清除历史和待续记录，不取消任务，也不触碰视频文件。</summary>
+    public int ClearHistory(IEnumerable<DownloadItem> confirmed)
+    {
+        var selected = confirmed.ToHashSet();
+        var targets = Items.Where(i => !i.IsActive && selected.Contains(i)).ToArray();
+        if (targets.Length == 0) return 0;
+
+        _recordService.DeleteHistory(targets);
+        _ui.Invoke(() =>
+        {
+            foreach (var item in targets) Items.Remove(item);
+        });
+        SavePending();
+        return targets.Length;
+    }
+
     private void PurgeItems(IList<DownloadItem> items)
     {
         if (items.Count == 0) return;

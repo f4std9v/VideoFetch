@@ -55,6 +55,7 @@ internal static class DownloadQueueTests
         await Safe("cancel-then-retry", CancelThenRetryImmediatelyAsync);
         await Safe("purge", PurgeTaskAsync);
         await Safe("empty-trash", EmptyTrashAsync);
+        await Safe("clear-history", ClearHistoryAsync);
         SafeSync("buttons", ButtonVisibilityMatrix);
 
         return _failed == before;
@@ -879,6 +880,27 @@ internal static class DownloadQueueTests
     // ══════════════════════════════════════════════════════════
     //  11. 清空回收站
     // ══════════════════════════════════════════════════════════
+
+    private static async Task ClearHistoryAsync()
+    {
+        using var h = new Harness();
+        var done = await h.EnqueueAndWaitAsync(Info("https://site.test/v/clear", "保留视频"));
+        var other = await h.EnqueueAndWaitAsync(Info("https://site.test/v/other", "另一分类"));
+        h.Queue.DeleteToTrash(other);
+        var failed = new DownloadItem { Url = "https://site.test/v/failure", HasFailed = true, State = DownloadState.Failed };
+        var active = new DownloadItem { Url = "https://site.test/v/active", IsActive = true };
+        h.Queue.Items.Add(failed);
+        h.Queue.Items.Add(active);
+
+        Check("clear-history: 只清除确认过的非活跃任务", h.Queue.ClearHistory(new[] { done, active }) == 1
+            && !h.Queue.Items.Contains(done) && h.Queue.Items.Contains(active) && h.Queue.Items.Contains(other));
+        Check("clear-history: 移除历史和去重标记，保留本地文件", h.Records.GetByUrl(done.Url) == null
+            && File.Exists(done.OutputPath) && h.Records.IsDownloaded(other.Url));
+        Check("clear-history: 保留其他分类待续记录", new PendingQueueStore().Load().Any(i => i.Url == failed.Url));
+        h.Queue.ClearHistory(new[] { failed });
+        Check("clear-history: 失败记录重启后不再出现", !new PendingQueueStore().Load().Any(i => i.Url == failed.Url));
+        Check("clear-history: 重复清理无副作用", h.Queue.ClearHistory(new[] { done, failed }) == 0);
+    }
 
     private static async Task EmptyTrashAsync()
     {

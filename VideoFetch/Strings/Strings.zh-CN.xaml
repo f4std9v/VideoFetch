@@ -12,14 +12,14 @@
 
     <!-- Tab names -->
     <sys:String x:Key="Tab_Download">📥 下载</sys:String>
-    <sys:String x:Key="Tab_Search">🔍 搜索</sys:String>
-    <sys:String x:Key="Tab_Queue">⏳ 下载</sys:String>
-    <sys:String x:Key="Tab_Settings">⚙ 设置</sys:String>
+    <sys:String x:Key="Tab_Search">搜索</sys:String>
+    <sys:String x:Key="Tab_Queue">下载管理</sys:String>
+    <sys:String x:Key="Tab_Settings">设置</sys:String>
 
     <!-- ── Download tab ─────────────────────────────── -->
-    <sys:String x:Key="UrlPlaceholder">粘贴视频链接 (PornHub / XVideos / XNXX)... 按 Ctrl+V 快速粘贴</sys:String>
-    <sys:String x:Key="Btn_PasteUrl">📋 粘贴并获取</sys:String>
-    <sys:String x:Key="Btn_FetchInfo">🔍 获取视频信息</sys:String>
+    <sys:String x:Key="UrlPlaceholder">粘贴视频链接</sys:String>
+    <sys:String x:Key="Btn_PasteUrl">粘贴并获取</sys:String>
+    <sys:String x:Key="Btn_FetchInfo">获取信息</sys:String>
     <sys:String x:Key="Label_VideoTitle">视频标题</sys:String>
     <sys:String x:Key="Label_Author">作者</sys:String>
     <sys:String x:Key="Label_Duration">时长</sys:String>
@@ -32,15 +32,15 @@
     <sys:String x:Key="Btn_BrowseFolder">浏览...</sys:String>
     <sys:String x:Key="Tip_ClickHeaderToSort">点击表头切换排序</sys:String>
     <sys:String x:Key="Queue_SortFormat">{0} {1}</sys:String>
-    <sys:String x:Key="Btn_DeleteFiles">🗑 删除文件 ({0})</sys:String>
+    <sys:String x:Key="Btn_DeleteFiles">删除本地文件 ({0})</sys:String>
     <sys:String x:Key="Tip_DeleteFiles">删除选中任务已下载的本地文件（任务记录保留）</sys:String>
     <sys:String x:Key="Confirm_DeleteFiles">确定删除选中的 {0} 个本地文件吗？&#10;文件会被直接删除，无法恢复。</sys:String>
     <sys:String x:Key="Confirm_DeleteFiles_Title">删除本地文件</sys:String>
     <sys:String x:Key="Btn_OpenFolder">打开文件夹</sys:String>
 
     <!-- ── Search tab ───────────────────────────────── -->
-    <sys:String x:Key="Search_Placeholder">输入关键词搜索...</sys:String>
-    <sys:String x:Key="Btn_Search">🔍 搜索</sys:String>
+    <sys:String x:Key="Search_Placeholder">输入关键词搜索视频</sys:String>
+    <sys:String x:Key="Btn_Search">搜索</sys:String>
     <sys:String x:Key="Label_SiteSelect">搜索站点：</sys:String>
 
     <!-- Search results table headers -->
@@ -68,8 +68,8 @@
     <sys:String x:Key="Sort_Tooltip">按视频时长重排当前列表（不会重新请求站点；解析不出时长的排最后）</sys:String>
 
     <!-- Category tab -->
-    <sys:String x:Key="Tab_Category">🗂 分类</sys:String>
-    <sys:String x:Key="Btn_LoadCategories">🔄 加载分类</sys:String>
+    <sys:String x:Key="Tab_Category">分类</sys:String>
+    <sys:String x:Key="Btn_LoadCategories">加载分类</sys:String>
     <sys:String x:Key="Cat_Loading">正在加载 {0} 分类...</sys:String>
     <sys:String x:Key="Cat_Loaded">{0}：共 {1} 个分类，点击标签浏览视频</sys:String>
     <sys:String x:Key="Cat_LoadFailed">在线分类解析失败，请检查网络或代理后重试（{0}）</sys:String>
@@ -78,7 +78,7 @@
     <sys:String x:Key="Cat_Browsed">分类「{0}」已加载 {1} 个视频</sys:String>
     <sys:String x:Key="Cat_NoResults">该分类没有解析到视频</sys:String>
     <sys:String x:Key="Cat_BrowseError">分类浏览失败: {0}</sys:String>
-    <sys:String x:Key="Empty_CategoryResults">先选择站点并点击"加载分类"，然后点击分类标签浏览视频。双击行可预览缩略图。</sys:String>
+    <sys:String x:Key="Empty_CategoryResults">选择站点并加载分类，再点击标签查看视频。</sys:String>
 
     <!-- Batch actions -->
     <sys:String x:Key="Btn_SelectAll">☑ 全选</sys:String>
@@ -93,7 +93,7 @@
     <sys:String x:Key="Tip_IncludeDownloaded">勾选后，已下载过的视频也会被重新下载（类似迅雷强制重下载）</sys:String>
 
     <!-- Empty state -->
-    <sys:String x:Key="Empty_SearchResults">在上方输入关键词并点击"搜索"来查找视频；也可以切换到"分类"标签页按分类浏览。</sys:String>
+    <sys:String x:Key="Empty_SearchResults">输入关键词并按 Enter 搜索，或按分类浏览视频。</sys:String>
 
     <!-- Search status messages -->
     <sys:String x:Key="Status_Searching">正在 {0} 搜索「{1}」...</sys:String>
@@ -109,13 +109,13 @@
     <sys:String x:Key="Queue_Empty">暂无下载任务</sys:String>
     <sys:String x:Key="Queue_Empty_Active">没有正在下载的任务</sys:String>
     <sys:String x:Key="Queue_Empty_Completed">还没有已完成的下载</sys:String>
-    <sys:String x:Key="Queue_Empty_Failed">没有失败的任务</sys:String>
+    <sys:String x:Key="Queue_Empty_Failed">没有失败或已取消的任务</sys:String>
     <sys:String x:Key="Queue_Empty_Trash">回收站是空的</sys:String>
     <sys:String x:Key="Queue_Filter_All">全部 ({0})</sys:String>
     <sys:String x:Key="Queue_Filter_Downloading">下载中 ({0})</sys:String>
     <sys:String x:Key="Queue_Filter_Completed">已完成 ({0})</sys:String>
-    <sys:String x:Key="Queue_Filter_Failed">失败 ({0})</sys:String>
-    <sys:String x:Key="Queue_Filter_Deleted">已删除 ({0})</sys:String>
+    <sys:String x:Key="Queue_Filter_Failed">失败 / 取消 ({0})</sys:String>
+    <sys:String x:Key="Queue_Filter_Deleted">回收站 ({0})</sys:String>
 
     <!-- 下载任务状态（按 DownloadState 枚举本地化） -->
     <sys:String x:Key="State_Queued">等待中</sys:String>
@@ -136,14 +136,14 @@
     <sys:String x:Key="Queue_Header_Actions">操作</sys:String>
     <sys:String x:Key="Btn_CancelDownload">取消</sys:String>
     <sys:String x:Key="Btn_RetryTask">重试</sys:String>
-    <sys:String x:Key="Btn_DeleteTask">删除任务</sys:String>
-    <sys:String x:Key="Btn_DeleteLocalFile">🗑 删除文件</sys:String>
+    <sys:String x:Key="Btn_DeleteTask">移入回收站（保留文件）</sys:String>
+    <sys:String x:Key="Btn_DeleteLocalFile">删除本地文件…</sys:String>
     <sys:String x:Key="Btn_RestoreTask">恢复</sys:String>
-    <sys:String x:Key="Btn_PurgeTask">彻底删除</sys:String>
-    <sys:String x:Key="Btn_RetryAll">↻ 重试全部</sys:String>
+    <sys:String x:Key="Btn_PurgeTask">永久移除任务…</sys:String>
+    <sys:String x:Key="Btn_RetryAll">全部重试</sys:String>
     <sys:String x:Key="Tip_RetryAll">把所有失败/已取消的任务重新下载（已完成和回收站里的不动）</sys:String>
-    <sys:String x:Key="Btn_CancelAll">⏹ 全部取消</sys:String>
-    <sys:String x:Key="Btn_EmptyTrash">🗑 清空回收站</sys:String>
+    <sys:String x:Key="Btn_CancelAll">全部取消</sys:String>
+    <sys:String x:Key="Btn_EmptyTrash">清空回收站</sys:String>
 
     <!-- Settings tab -->
     <sys:String x:Key="Settings_General">通用设置</sys:String>
@@ -161,7 +161,7 @@
     <sys:String x:Key="Settings_Player">播放设置</sys:String>
     <sys:String x:Key="Settings_UseBuiltInPlayer">使用内置播放器</sys:String>
     <sys:String x:Key="Settings_BuiltInPlayerHint">关闭则调用系统默认播放器（如 PotPlayer / MPC）</sys:String>
-    <sys:String x:Key="Btn_SaveSettings">💾 保存设置</sys:String>
+    <sys:String x:Key="Btn_SaveSettings">保存设置</sys:String>
 
     <!-- Language switcher -->
     <sys:String x:Key="Language_Hint">切换后立即生效，下次启动沿用这个选择</sys:String>
@@ -170,7 +170,7 @@
     <sys:String x:Key="Lang_ENUS">English</sys:String>
 
     <!-- Quick tips -->
-    <sys:String x:Key="Label_SupportedSites">支持网站</sys:String>
+    <sys:String x:Key="Label_SupportedSites">支持的站点</sys:String>
     <sys:String x:Key="Label_QuickTips">快速提示：</sys:String>
     <sys:String x:Key="Tip_PasteUrl">- 粘贴链接后点击"获取视频信息"</sys:String>
     <sys:String x:Key="Tip_SearchTab">- 使用搜索标签页发现视频</sys:String>
@@ -183,4 +183,26 @@
     <!-- Generic -->
     <sys:String x:Key="Error_Generic">错误：{0}</sys:String>
 
+    <sys:String x:Key="Label_Link">链接下载</sys:String>
+    <sys:String x:Key="Label_Preview">视频预览</sys:String>
+    <sys:String x:Key="Preview_Hint">获取链接信息或选择搜索结果后可预览</sys:String>
+    <sys:String x:Key="Search_Title">发现视频</sys:String>
+    <sys:String x:Key="Status_Idle">就绪</sys:String>
+    <sys:String x:Key="Queue_Play">播放</sys:String>
+    <sys:String x:Key="Queue_More">更多操作</sys:String>
+    <sys:String x:Key="Queue_ConfirmFile">确定永久删除以下本地文件吗？&#10;{0}&#10;&#10;此操作无法撤销。</sys:String>
+    <sys:String x:Key="Queue_ConfirmPurge">永久移除任务“{0}”？本地文件会保留。</sys:String>
+    <sys:String x:Key="Queue_ClearHistory">清空本页记录</sys:String>
+    <sys:String x:Key="Queue_ClearTip">仅清除当前分类的历史记录，保留视频文件和正在下载、排队的任务。</sys:String>
+    <sys:String x:Key="Queue_ConfirmClear">当前分类：{0}&#10;永久删除其中的 {1} 条记录？&#10;&#10;本地视频文件会保留，正在下载和排队的任务不受影响。对应的已下载标记将清除，此操作无法撤销。</sys:String>
+    <sys:String x:Key="Queue_Cleared">已清除 {0} 条记录，本地文件已保留。</sys:String>
+    <sys:String x:Key="Queue_ClearError">清除记录失败：{0}</sys:String>
+    <sys:String x:Key="Queue_ConfirmCancel">取消所有正在下载和排队的任务？</sys:String>
+    <sys:String x:Key="Queue_PlayError">无法播放，请检查文件和播放器。</sys:String>
+    <sys:String x:Key="Queue_SelectHint">按 Ctrl 或 Shift 可多选</sys:String>
+    <sys:String x:Key="Queue_Selection">已选 {0} 项</sys:String>
+    <sys:String x:Key="Queue_Clear">取消选择</sys:String>
+    <sys:String x:Key="Player_Loading">正在打开…</sys:String>
+    <sys:String x:Key="Player_Failed">无法播放此视频，请检查文件或尝试使用系统播放器。</sys:String>
+    <sys:String x:Key="Player_External">使用系统播放器</sys:String>
 </ResourceDictionary>

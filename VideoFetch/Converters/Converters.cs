@@ -114,10 +114,10 @@ public class EnumEqualsConverter : IValueConverter
 /// </summary>
 public class StateToColorConverter : IValueConverter
 {
-    private static readonly System.Windows.Media.SolidColorBrush Success = Frozen(0x4C, 0xAF, 0x50);
-    private static readonly System.Windows.Media.SolidColorBrush Danger = Frozen(0xF4, 0x43, 0x36);
-    private static readonly System.Windows.Media.SolidColorBrush Accent = Frozen(0x7C, 0x6F, 0xF7);
-    private static readonly System.Windows.Media.SolidColorBrush Muted = Frozen(0x99, 0x99, 0xAA);
+    private static readonly System.Windows.Media.SolidColorBrush Success = Frozen(0x51, 0xD5, 0x9F);
+    private static readonly System.Windows.Media.SolidColorBrush Danger = Frozen(0xFF, 0x80, 0x8E);
+    private static readonly System.Windows.Media.SolidColorBrush Accent = Frozen(0x55, 0xE2, 0xC1);
+    private static readonly System.Windows.Media.SolidColorBrush Muted = Frozen(0x9D, 0xAF, 0xC4);
     private static readonly System.Windows.Media.SolidColorBrush Warning = Frozen(0xFF, 0x98, 0x00);
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)

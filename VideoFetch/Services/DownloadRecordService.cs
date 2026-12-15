@@ -157,6 +157,27 @@ public class DownloadRecordService
         cmd.ExecuteNonQuery();
     }
 
+    // 只删确认过的历史条目，避免同一网址的新文件被旧任务一并清掉。
+    internal void DeleteHistory(IEnumerable<DownloadItem> items)
+    {
+        using var conn = new SqliteConnection($"Data Source={_dbPath}");
+        conn.Open();
+        using var transaction = conn.BeginTransaction();
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = "DELETE FROM DownloadRecords WHERE Url = @url AND FilePath = @path";
+        var url = cmd.Parameters.Add("@url", SqliteType.Text);
+        var path = cmd.Parameters.Add("@path", SqliteType.Text);
+        foreach (var item in items)
+        {
+            if (!item.IsCompleted && !item.IsFileMissing) continue;
+            url.Value = item.Url.Trim();
+            path.Value = item.OutputPath;
+            cmd.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
     /// <summary>
     /// Remove a record (for "clear all" or when user wants to re-download).
     /// </summary>

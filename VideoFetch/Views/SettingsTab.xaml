@@ -6,7 +6,7 @@
         <conv:NotNullOrEmptyConverter x:Key="NotNullOrEmpty"/>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="0,16,0,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -98,7 +98,7 @@
                             <ComboBox Grid.Column="0"
                                       ItemsSource="{Binding CookieSites}"
                                       SelectedItem="{Binding CookieSite}"
-                                      VerticalAlignment="Center" FontSize="12"/>
+                                      VerticalAlignment="Center" FontSize="13" MinHeight="40"/>
                             <TextBox Grid.Column="1" Margin="8,0,0,0"
                                      Text="{Binding CookieText, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="{DynamicResource Settings_CookieHint}"/>

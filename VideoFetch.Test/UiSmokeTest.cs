@@ -763,8 +763,7 @@ internal static class UiSmokeTest
     /// ② 播放请求要等到窗口加载+媒体就绪才执行 —— 之前 Play() 在 Show() 之前调用，
     ///    MediaElement 不在视觉树里，Play 命令被丢弃，表现是"停在第一帧，拖一下才播"。
     ///
-    /// 真实媒体文件无法在测试里播放（没有解码器），所以这里验证的是状态机：
-    /// 请求播放后、媒体就绪前，不能谎报"正在播放"。
+    /// 默认验证加载前的状态；指定 VF_PLAYER_TEST_FILE 后还验证实际解码和首帧恢复。
     /// </summary>
     private static bool CheckPlayer()
     {
@@ -776,6 +775,43 @@ internal static class UiSmokeTest
 
         try
         {
+            // 可选的本地解码测试：使用无声短片，避免 CI 必须安装媒体功能。
+            if (Environment.GetEnvironmentVariable("VF_PLAYER_TEST_FILE") is { Length: > 0 } clip)
+            {
+                for (var n = 0; n < 3; n++)
+                {
+                    var video = new VideoPlayerWindow { ShowInTaskbar = false, ShowActivated = false,
+                        WindowStartupLocation = WindowStartupLocation.Manual, Left = -4000, Top = -4000 };
+                    var element = (MediaElement)video.FindName("Media");
+                    element.IsMuted = true;
+                    // 模拟媒体成功打开但首帧停住，验证自动恢复。
+                    if (n == 1) element.MediaOpened += (_, _) => element.Pause();
+                    var retryPath = Path.Combine(dir, "retry.mp4");
+                    video.Play(n == 2 ? retryPath : clip);
+                    video.Show();
+                    if (n == 2)
+                    {
+                        PumpDispatcher(TimeSpan.FromMilliseconds(400));
+                        var panel = (StackPanel)video.FindName("FailurePanel");
+                        ok &= Check("player: 文件丢失时提示重试", panel.IsVisible && !video.IsPlaying);
+                        Directory.CreateDirectory(dir);
+                        File.Copy(clip, retryPath);
+                        var retry = FindDescendant<Button>(panel, b => (string)b.Content == LanguageService.GetString("Btn_RetryTask"));
+                        retry?.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, retry));
+                    }
+                    PumpDispatcher(TimeSpan.FromSeconds(2.5));
+                    ok &= Check($"player: 本地短片自动播放 {n + 1}", video.IsPlaying && element.Position.TotalMilliseconds > 100,
+                        $"position={element.Position.TotalMilliseconds}ms, video={element.NaturalVideoWidth}");
+                    var toggle = (Button)video.FindName("BtnPlayPause");
+                    toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, toggle));
+                    PumpDispatcher(TimeSpan.FromMilliseconds(350));
+                    ok &= Check("player: 手动暂停不会被恢复逻辑覆盖", !video.IsPlaying);
+                    toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, toggle));
+                    PumpDispatcher(TimeSpan.FromMilliseconds(600));
+                    ok &= Check("player: 暂停后可继续播放", video.IsPlaying);
+                    video.Close();
+                }
+            }
             var settings = new AppSettings { PlayerVolume = 0.35 };
             var player = new VideoPlayerWindow(settings);
             var slider = player.FindName("VolumeSlider") as Slider;
@@ -798,7 +834,7 @@ internal static class UiSmokeTest
             // 播放时机：窗口还没显示，不能谎报在播放（这正是"双击不播"的根因）
             player.Play(Path.Combine(Path.GetTempPath(), "vf-player-not-real.mp4"));
             ok &= Check("player: 未加载时不谎报正在播放", !player.IsPlaying);
-            ok &= Check("player: 已绑定媒体源", media.Source != null, media.Source?.ToString());
+            ok &= Check("player: 首帧渲染前不加载媒体源", media.Source == null);
 
             // 关窗 → 音量落盘
             player.Close();
@@ -1138,7 +1174,7 @@ internal static class UiSmokeTest
     ///   下载中 → 取消
     ///   失败   → 重试 + 删除任务（线上 bug：这里只有“取消”，而取消对失败任务
     ///            是空操作，也没有删除入口）
-    ///   已完成 → 删除任务 + 删除文件
+    ///   已完成 → 播放，更多菜单内可移除任务或删除文件
     /// 随后走一遍真实的命令链路（删除 → 回收站 → 恢复），确认视图分类跟着变。
     /// </summary>
     private static bool CheckQueueTab(MainViewModel vm)
@@ -1200,6 +1236,25 @@ internal static class UiSmokeTest
         ok &= Check("ui-smoke: 已完成文案已本地化",
             completed.Status == Btn("State_Completed"), completed.Status);
 
+        ok &= Check("queue: 全部分类清理快照跳过活跃任务",
+            vm.CanClearHistory && vm.CaptureHistory().ToHashSet().SetEquals(new[] { completed, cancelled, failed }));
+        // 让第一条选中项与实际双击的行不同。使用不存在的路径验证路由，避免启动外部程序。
+        var originalPath = completed.OutputPath;
+        var originalMessage = vm.FetchStatusMessage;
+        completed.OutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".mp4");
+        list.SelectedItem = running;
+        var clickedRow = (ListViewItem)list.ItemContainerGenerator.ContainerFromItem(completed);
+        var clickedTitle = FindDescendant<TextBlock>(clickedRow, t => t.Text == completed.Title);
+        var doubleClick = new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,
+            Environment.TickCount, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = Control.PreviewMouseDoubleClickEvent, Source = clickedTitle };
+        list.RaiseEvent(doubleClick);
+        ok &= Check("queue: 双击处理命中的已完成行，不误用选中项",
+            doubleClick.Handled && vm.FetchStatusMessage == LanguageService.GetString("Queue_PlayError"));
+        list.UnselectAll();
+        completed.OutputPath = originalPath;
+        vm.FetchStatusMessage = originalMessage;
+
         var runningButtons = VisibleButtons(list, running);
         var failedButtons = VisibleButtons(list, failed);
         var completedButtons = VisibleButtons(list, completed);
@@ -1209,17 +1264,30 @@ internal static class UiSmokeTest
             runningButtons.Count == 1 && runningButtons[0] == Btn("Btn_CancelDownload"));
         ok &= Check("ui-smoke: 失败行显示重试",
             failedButtons.Contains(Btn("Btn_RetryTask")));
-        ok &= Check("ui-smoke: 失败行显示删除任务",
-            failedButtons.Contains(Btn("Btn_DeleteTask")));
-        ok &= Check("ui-smoke: 失败行不再显示取消（点了没反应的那个）",
-            !failedButtons.Contains(Btn("Btn_CancelDownload")));
-        ok &= Check("ui-smoke: 失败行不显示删除文件",
-            !failedButtons.Contains(Btn("Btn_DeleteLocalFile")));
-        ok &= Check("ui-smoke: 已完成行显示删除任务 + 删除文件",
-            completedButtons.Contains(Btn("Btn_DeleteTask")) &&
-            completedButtons.Contains(Btn("Btn_DeleteLocalFile")));
+        List<string> MoreActions(DownloadItem item)
+        {
+            if (list.ItemContainerGenerator.ContainerFromItem(item) is not ListViewItem row) return new();
+            var more = FindDescendant<Button>(row, b => b.ContextMenu != null && IsEffectivelyVisible(b));
+            if (more?.ContextMenu is not ContextMenu menu) return new();
+            more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, more));
+            // 等待独立弹出窗口继承当前行的数据并更新菜单项可见性。
+            menu.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+            menu.UpdateLayout();
+            var actions = menu.Items.OfType<MenuItem>()
+                .Where(m => ReferenceEquals(m.DataContext, item) && m.Visibility == Visibility.Visible)
+                .Select(m => m.Header?.ToString() ?? "").ToList();
+            menu.IsOpen = false;
+            return actions;
+        }
 
-        // 截图（修复后应该看到 重试 / 删除任务）
+        ok &= Check("ui-smoke: 失败行只提供移入回收站，不显示取消或删除文件",
+            MoreActions(failed).SequenceEqual(new[] { Btn("Btn_DeleteTask") }) &&
+            !failedButtons.Contains(Btn("Btn_CancelDownload")) && !failedButtons.Contains(Btn("Btn_DeleteLocalFile")));
+        ok &= Check("ui-smoke: 已完成行直接播放，移除任务与删除文件收进更多菜单",
+            completedButtons.Contains(Btn("Queue_Play")) && !completedButtons.Contains(Btn("Btn_DeleteLocalFile")) &&
+            MoreActions(completed).SequenceEqual(new[] { Btn("Player_External"), Btn("Btn_DeleteTask"), Btn("Btn_DeleteLocalFile") }));
+
+        // 截图检查行内主操作和更多菜单入口。
         var bmp = RenderOnThemeBackground(tab, (int)TabWidth, (int)TabHeight);
         var path = Path.Combine(AppContext.BaseDirectory, "ui-smoke-queuetab.png");
         using (var fs = File.Create(path))
@@ -1237,10 +1305,18 @@ internal static class UiSmokeTest
         ok &= Check("ui-smoke: 已取消任务也出现在「失败」视图",
             InView(vm, QueueFilter.Failed, cancelled));
 
+        ok &= Check("queue: 失败分类只清理失败和取消", vm.CaptureHistory().ToHashSet().SetEquals(new[] { failed, cancelled }));
         vm.DeleteTaskCommand.Execute(failed);
         ok &= Check("ui-smoke: 删除后进入「已删除」视图", InView(vm, QueueFilter.Deleted, failed));
         ok &= Check("ui-smoke: 删除后从「全部」消失", !InView(vm, QueueFilter.All, failed));
 
+        vm.QueueFilter = QueueFilter.Deleted;
+        tab.UpdateLayout();
+        ok &= Check("queue: 回收站清理范围", vm.CaptureHistory().SequenceEqual(new[] { failed }));
+        ok &= Check("ui-smoke: 回收站只允许恢复和永久移除",
+            VisibleButtons(list, failed).Contains(Btn("Btn_RestoreTask")) &&
+            !VisibleButtons(list, failed).Contains(Btn("Btn_RetryTask")) &&
+            MoreActions(failed).SequenceEqual(new[] { Btn("Btn_PurgeTask") }));
         vm.RestoreTaskCommand.Execute(failed);
         ok &= Check("ui-smoke: 恢复后回到「失败」视图（不再死循环在回收站）",
             InView(vm, QueueFilter.Failed, failed) && !InView(vm, QueueFilter.Deleted, failed));
@@ -1257,6 +1333,12 @@ internal static class UiSmokeTest
 
         ok &= Check("ui-smoke: 有活跃任务时显示全部取消", vm.ActiveCount > 0, vm.ActiveCount.ToString());
         var cancelAll = FindDescendant<Button>(tab, b => (b.Content as string) == Btn("Btn_CancelAll"));
+        vm.QueueFilter = QueueFilter.Deleted;
+        tab.UpdateLayout();
+        ok &= Check("ui-smoke: 回收站不显示全部取消", cancelAll != null && !IsEffectivelyVisible(cancelAll));
+        vm.QueueFilter = QueueFilter.Downloading;
+        tab.UpdateLayout();
+        ok &= Check("queue: 下载中不允许清空历史", !vm.CanClearHistory && vm.CaptureHistory().Length == 0);
         ok &= Check("ui-smoke: 全部取消按钮存在",
             cancelAll != null && IsEffectivelyVisible(cancelAll));
 
