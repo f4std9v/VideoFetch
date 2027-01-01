@@ -35,8 +35,76 @@ internal static class DetailParsingTests
         Safe("missav-unpack", MissAVUnpack);
         Safe("missav", MissAVDetail);
         Safe("missav-challenge", MissAVChallengePage);
+        Safe("categories", CategoryExtraction);
 
         return _failed == before;
+    }
+
+    /// <summary>详情页分类/标签：各站点的真实标记 + 清洗规则（按分类建子文件夹要用它）。</summary>
+    private static void CategoryExtraction()
+    {
+        // PornHub：categoriesWrapper 里的 a[data-label=category]；纯年龄段挪到末尾当兜底
+        const string ph = """
+            <div class="categoriesWrapper"><p>Categories&nbsp;</p>
+              <a class="item" data-label="category" href="/categories/teen">18-25</a>
+              <a class="item" data-label="category" href="/video?c=3">Amateur</a>
+              <a class="item" data-label="category" href="/video?c=8">Big Tits</a>
+            </div>
+            """;
+        var phCats = PornHubParser.ParseCategories(ph);
+        Check("categories: PornHub 解析出全部", phCats.Count == 3, string.Join(",", phCats));
+        Check("categories: PornHub 首选非年龄段分类", phCats.FirstOrDefault() == "Amateur", string.Join(",", phCats));
+        Check("categories: PornHub 年龄段保留在末尾", phCats.LastOrDefault() == "18-25", string.Join(",", phCats));
+
+        // 中文界面下年龄段是 "18-25歲" / "60歲+"，也要认出来
+        const string phZh = """
+            <div class="categoriesWrapper">
+              <a class="item" data-label="category" href="/categories/teen">18-25歲</a>
+              <a class="item" data-label="category" href="/video?c=3">業餘</a>
+              <a class="item" data-label="category" href="/categories/60plus">60歲+</a>
+            </div>
+            """;
+        var phZhCats = PornHubParser.ParseCategories(phZh);
+        Check("categories: PornHub 中文年龄段也让位", phZhCats.FirstOrDefault() == "業餘", string.Join(",", phZhCats));
+        Check("categories: PornHub 空输入安全",
+            PornHubParser.ParseCategories("").Count == 0 && PornHubParser.ParseCategories(null!).Count == 0);
+
+        // XVideos：/tags/ 的 is-keyword 链接，重复项去重，别的链接不算
+        const string xv = """
+            <ul>
+              <li><a href="/tags/latina" class="is-keyword btn btn-default">latina</a></li>
+              <li><a href="/tags/amateur" class="is-keyword btn btn-default">amateur</a></li>
+              <li><a href="/tags/latina" class="is-keyword btn btn-default">latina</a></li>
+              <li><a href="/model/x" class="btn">not-a-tag</a></li>
+            </ul>
+            """;
+        var xvCats = XVideosParser.ParseDetailHtml(xv, "https://www.xvideos.com/video.abc/x").Categories;
+        Check("categories: XVideos 标签顺序与去重", string.Join(",", xvCats) == "latina,amateur", string.Join(",", xvCats));
+
+        // XNXX：div.video-tags 里的 is-keyword 链接，只认标签行
+        const string xn = """
+            <div class="metadata-row video-tags"><em><u>Tags:</u></em>&nbsp;
+              <a class="is-keyword" href="/search/thai">thai</a><a class="is-keyword" href="/search/cream+pie">cream pie</a>
+            </div>
+            <div class="other"><a class="is-keyword" href="/search/not-in-row">nope</a></div>
+            """;
+        var xnCats = XNxxParser.ParseDetailHtml(xn, "https://www.xnxx.com/video-abc/x").Categories;
+        Check("categories: XNXX 只取标签行", string.Join(",", xnCats) == "thai,cream pie", string.Join(",", xnCats));
+
+        // MissAV：详情里的 /genres/ 类型链接（class=text-nord13）；导航/系列的同类链接不算
+        const string mv = """
+            <div><span>ジャンル:</span>
+              <a href="https://missav.ws/ja/uncensored-leak" class="text-nord13 font-medium">無修正リーク</a>,
+              <a href="https://missav.ws/dm218/ja/genres/%E7%BE%8E%E4%B9%B3" class="text-nord13 font-medium">美乳</a>
+              <a href="https://missav.ws/ja/genres/VR" class="block px-4 py-2">VR</a>
+            </div>
+            """;
+        var mvInfo = MissAVParser.ParseDetailHtml(mv, "https://missav.ws/ja/arm-377");
+        Check("categories: MissAV 只取类型标签", string.Join(",", mvInfo.Categories) == "美乳", string.Join(",", mvInfo.Categories));
+        Check("categories: PrimaryCategory 取第一个", mvInfo.PrimaryCategory == "美乳", mvInfo.PrimaryCategory);
+
+        // 没有任何分类信息时为空
+        Check("categories: 无分类时为空", XVideosParser.ParseDetailHtml("<html></html>", "https://www.xvideos.com/x").PrimaryCategory == "");
     }
 
     private static string Fixture(string name)

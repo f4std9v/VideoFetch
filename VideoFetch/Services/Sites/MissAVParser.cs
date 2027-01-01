@@ -130,6 +130,11 @@ public class MissAVParser : ISiteParser
         if (int.TryParse(Meta(doc, "og:video:duration"), out var seconds) && seconds > 0)
             info.Duration = TimeSpan.FromSeconds(seconds).ToString(@"h\:mm\:ss");
 
+        // 分类："ジャンル:" 一行里的 /genres/ 链接（导航栏也有 /genres/，但 class 不同）
+        info.Categories = ParserHelper.CollectLinkTexts(
+            doc,
+            "//a[contains(@class,'text-nord13') and contains(@href,'/genres/')]");
+
         foreach (var m3u8 in ExtractM3u8Urls(html))
         {
             var name = System.IO.Path.GetFileNameWithoutExtension(m3u8);

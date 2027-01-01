@@ -229,16 +229,31 @@ public class DownloadQueueService
     /// 详情页没给时长时用它兜底（搜索结果/分类列表里本来就解析出了时长，
     /// 91pinse 的详情页只能靠这个）。
     /// </param>
-    public bool Enqueue(VideoInfo info, string qualityKey, string? durationHint = null)
+    /// <param name="categoryHint">
+    /// 「分类」标签页里用户点的那个分类（<see cref="SearchResult.Category"/>）。
+    /// 勾了"按分类建子文件夹"时优先用它当二级目录，没有才回退到详情页解析出的分类。
+    /// </param>
+    public bool Enqueue(VideoInfo info, string qualityKey, string? durationHint = null, string? categoryHint = null)
     {
         // 内存去重：检查同一URL是否已在队列中（排队中/下载中）
         if (Items.Any(i => string.Equals(i.Url, info.Url, StringComparison.OrdinalIgnoreCase) && i.IsActive))
             return false; // 已在队列中，跳过
 
         var safeTitle = MakeSafeFileName(info.Title);
-        var subDir = _settings.CreateSubfolders
-            ? Path.Combine(_settings.OutputDirectory, MakeSafeFileName(info.Site.ToString()))
-            : _settings.OutputDirectory;
+        var subDir = _settings.OutputDirectory;
+        if (_settings.CreateSubfolders)
+            subDir = Path.Combine(subDir, MakeSafeFileName(info.Site.ToString()));
+
+        // 按分类建一层子文件夹：输出目录/网站/分类/标题.mp4
+        if (_settings.CreateCategorySubfolders)
+        {
+            // 浏览分类时点的分类优先（91pinse 详情页没有标签，只能靠它）；
+            // 搜索页/直接粘链接没有分类提示，回退到详情页的分类
+            var category = MakeSafeFolderName(categoryHint ?? "");
+            if (category.Length == 0) category = MakeSafeFolderName(info.PrimaryCategory);
+            if (category.Length > 0)
+                subDir = Path.Combine(subDir, category);
+        }
 
         Directory.CreateDirectory(subDir);
 
@@ -642,6 +657,19 @@ public class DownloadQueueService
         var invalid = Path.GetInvalidFileNameChars();
         var safe = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray());
         return safe.Length > 120 ? safe[..120] : safe;
+    }
+
+    /// <summary>
+    /// 分类/标签名 → 可用作目录名。除了非法字符，还要去掉首尾的空格和点
+    /// （Windows 不允许目录名以空格或点结尾，".." 更是直接跳目录）。
+    /// </summary>
+    private static string MakeSafeFolderName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return string.Empty;
+
+        var safe = MakeSafeFileName(name.Trim()).Trim().Trim('.', ' ');
+        if (safe.Length > 60) safe = safe[..60].Trim().Trim('.', ' ');
+        return safe.Length == 0 || safe.Trim('.').Length == 0 ? string.Empty : safe;
     }
 
     /// <summary>

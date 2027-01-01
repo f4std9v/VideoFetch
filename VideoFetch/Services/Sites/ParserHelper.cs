@@ -150,6 +150,32 @@ public static class ParserHelper
     }
 
     /// <summary>
+    /// 依次尝试多个 XPath，收集命中的链接文本：去实体、压缩空白、去重、保持页面顺序。
+    /// 详情页的分类/标签就是一组 &lt;a&gt;，各站点只是选择器不同。
+    /// </summary>
+    public static List<string> CollectLinkTexts(HtmlDocument doc, params string[] xpaths)
+    {
+        var result = new List<string>();
+        if (doc == null) return result;
+
+        HtmlNodeCollection? nodes = null;
+        foreach (var xpath in xpaths)
+        {
+            nodes = doc.DocumentNode.SelectNodes(xpath);
+            if (nodes is { Count: > 0 }) break;
+        }
+        if (nodes == null) return result;
+
+        foreach (var node in nodes)
+        {
+            var text = DecodeEntities(System.Text.RegularExpressions.Regex.Replace(node.InnerText ?? "", @"\s+", " ")).Trim();
+            if (text.Length == 0 || result.Contains(text, StringComparer.OrdinalIgnoreCase)) continue;
+            result.Add(text);
+        }
+        return result;
+    }
+
+    /// <summary>
     /// 解码 HTML 实体，直到结果稳定。
     ///
     /// 站点会把标题二次转义（页面里是 <c>&amp;comma;</c>），只解码一遍会留下

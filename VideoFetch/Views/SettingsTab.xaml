@@ -56,6 +56,8 @@
                                   IsChecked="{Binding Settings.AutoOpenFolder}" Margin="0,4"/>
                         <CheckBox Content="{DynamicResource Settings_CreateSubfolders}"
                                   IsChecked="{Binding Settings.CreateSubfolders}" Margin="0,4,0,0"/>
+                        <CheckBox Content="{DynamicResource Settings_CreateCategorySubfolders}"
+                                  IsChecked="{Binding Settings.CreateCategorySubfolders}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </Border>
 

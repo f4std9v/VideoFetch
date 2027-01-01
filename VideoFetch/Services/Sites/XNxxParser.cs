@@ -93,6 +93,12 @@ public class XNxxParser : ISiteParser
         }
 
         ExtractStreams(html, info);
+
+        // 标签：<div class="metadata-row video-tags"> 里的 <a class="is-keyword" href="/search/xxx">xxx</a>
+        info.Categories = ParserHelper.CollectLinkTexts(
+            doc,
+            "//div[contains(@class,'video-tags')]//a[contains(@class,'is-keyword')]",
+            "//a[contains(@class,'is-keyword') and contains(@href,'/search/')]");
         return info;
     }
 

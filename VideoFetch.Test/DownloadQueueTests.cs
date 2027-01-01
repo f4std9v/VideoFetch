@@ -33,6 +33,7 @@ internal static class DownloadQueueTests
         await Safe("enqueue", EnqueueCompletesAsync);
         await Safe("dedup", DuplicateEnqueueRejectedAsync);
         await Safe("same-title", SameTitleGetsDistinctPathsAsync);
+        await Safe("category-folders", CategoryFoldersAsync);
         await Safe("concurrency", ConcurrencyLimitAsync);
         await Safe("concurrency-raise", RaiseConcurrencyAsync);
         await Safe("file-size", FileSizeAsync);
@@ -157,6 +158,91 @@ internal static class DownloadQueueTests
             h.Queue.Items.Count(i => i.IsCompleted) == 2);
         Check("same-title: 两个文件都在磁盘上",
             h.Queue.Items.All(i => File.Exists(i.OutputPath)));
+    }
+
+    // ══════════════════════════════════════════════════════════
+    //  2c. 按分类建子文件夹：输出目录/[网站]/[分类]/标题.mp4
+    // ══════════════════════════════════════════════════════════
+
+    private static async Task CategoryFoldersAsync()
+    {
+        using var h = new Harness();
+        h.Settings.CreateSubfolders = true;
+        h.Settings.CreateCategorySubfolders = true;
+
+        var info = Info("https://site.test/v/cat1", "分类文件夹");
+        info.Categories.Add("Amateur");
+        var item = await h.EnqueueAndWaitAsync(info);
+
+        var expectedDir = Path.Combine(h.Root, "XVideos", "Amateur");
+        Check("category: 路径是 网站/分类/文件",
+            string.Equals(Path.GetDirectoryName(item.OutputPath), expectedDir, StringComparison.OrdinalIgnoreCase),
+            item.OutputPath);
+        Check("category: 分类目录已创建", Directory.Exists(expectedDir));
+        Check("category: 文件已落盘", File.Exists(item.OutputPath));
+
+        // 只勾分类、不勾网站 → 输出目录/分类/标题
+        h.Settings.CreateSubfolders = false;
+        var info2 = Info("https://site.test/v/cat2", "只要分类");
+        info2.Categories.Add("Anal");
+        var item2 = await h.EnqueueAndWaitAsync(info2);
+        Check("category: 只勾分类时没有网站层",
+            string.Equals(Path.GetDirectoryName(item2.OutputPath), Path.Combine(h.Root, "Anal"), StringComparison.OrdinalIgnoreCase),
+            item2.OutputPath);
+
+        // 没有分类（91pinse 详情页没有标签）→ 不额外建层
+        h.Settings.CreateSubfolders = true;
+        var info3 = Info("https://site.test/v/cat3", "没有分类");
+        var item3 = await h.EnqueueAndWaitAsync(info3);
+        Check("category: 无分类时回退到网站目录",
+            string.Equals(Path.GetDirectoryName(item3.OutputPath), Path.Combine(h.Root, "XVideos"), StringComparison.OrdinalIgnoreCase),
+            item3.OutputPath);
+
+        // 分类名里的非法字符和首尾点要清洗，不能逃出输出目录
+        var info4 = Info("https://site.test/v/cat4", "脏分类");
+        info4.Categories.Add(" a/b:c*?.. ");
+        var item4 = await h.EnqueueAndWaitAsync(info4);
+        var dir4 = Path.GetFileName(Path.GetDirectoryName(item4.OutputPath)) ?? "";
+        Check("category: 非法字符被替换", !dir4.Any(c => "\\/:*?\"<>|".Contains(c)), dir4);
+        Check("category: 不以点或空格结尾", !dir4.EndsWith('.') && !dir4.EndsWith(' '), dir4);
+        Check("category: 仍在输出目录下",
+            item4.OutputPath.StartsWith(h.Root, StringComparison.OrdinalIgnoreCase), item4.OutputPath);
+
+        // 开关关闭 → 回到旧行为，不建分类目录
+        h.Settings.CreateCategorySubfolders = false;
+        var info5 = Info("https://site.test/v/cat5", "开关关闭");
+        info5.Categories.Add("Amateur");
+        var item5 = await h.EnqueueAndWaitAsync(info5);
+        Check("category: 开关关闭时不建分类目录",
+            string.Equals(Path.GetDirectoryName(item5.OutputPath), Path.Combine(h.Root, "XVideos"), StringComparison.OrdinalIgnoreCase),
+            item5.OutputPath);
+
+        // 分类页浏览时的分类（SearchResult.Category）优先当二级目录：
+        // 91pinse 的详情页没有任何标签，只有这条路径能分对类
+        h.Settings.CreateSubfolders = true;
+        h.Settings.CreateCategorySubfolders = true;
+        var pinse = Info("https://site.test/v/pinse-1", "91pinse 没有标签");
+        pinse.Site = SiteType.PinSe;
+        var item6 = await h.EnqueueAndWaitAsync(pinse, categoryHint: "熟女");
+        Check("category: 浏览分类优先于详情页分类（PinSe 无标签也能分）",
+            string.Equals(Path.GetDirectoryName(item6.OutputPath), Path.Combine(h.Root, "PinSe", "熟女"), StringComparison.OrdinalIgnoreCase),
+            item6.OutputPath);
+
+        // 两者都有时，用户在分类页点开的那个分类优先
+        var both = Info("https://site.test/v/both-1", "两边都有分类");
+        both.Categories.Add("详情页分类");
+        var item7 = await h.EnqueueAndWaitAsync(both, categoryHint: "浏览分类");
+        Check("category: 浏览分类 > 详情页分类",
+            string.Equals(Path.GetDirectoryName(item7.OutputPath), Path.Combine(h.Root, "XVideos", "浏览分类"), StringComparison.OrdinalIgnoreCase),
+            item7.OutputPath);
+
+        // 开关关闭时分类提示无效
+        h.Settings.CreateCategorySubfolders = false;
+        var hintOff = Info("https://site.test/v/hint-off", "提示无效");
+        var item8 = await h.EnqueueAndWaitAsync(hintOff, categoryHint: "熟女");
+        Check("category: 开关关闭时分类提示不生效",
+            string.Equals(Path.GetDirectoryName(item8.OutputPath), Path.Combine(h.Root, "XVideos"), StringComparison.OrdinalIgnoreCase),
+            item8.OutputPath);
     }
 
     // ══════════════════════════════════════════════════════════
@@ -1038,9 +1124,9 @@ internal static class DownloadQueueTests
         }
 
         /// <summary>入队并等到任务结束。</summary>
-        public async Task<DownloadItem> EnqueueAndWaitAsync(VideoInfo info)
+        public async Task<DownloadItem> EnqueueAndWaitAsync(VideoInfo info, string? categoryHint = null)
         {
-            Queue.Enqueue(info, QualityKey);
+            Queue.Enqueue(info, QualityKey, durationHint: null, categoryHint: categoryHint);
             var item = Queue.Items.First(i => i.Url == info.Url);
             await WaitUntilAsync(() => !item.IsActive);
             return item;

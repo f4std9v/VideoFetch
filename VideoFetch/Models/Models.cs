@@ -120,6 +120,15 @@ public class VideoInfo
     public SiteType Site { get; set; } = SiteType.Unknown;
     public List<QualityOption> Qualities { get; set; } = new();
     /// <summary>
+    /// 详情页上的分类 / 标签（站点自己给的顺序）。第一个用来按分类建子文件夹；
+    /// 取不到的站点（91pinse）保持为空列表。
+    /// </summary>
+    public List<string> Categories { get; set; } = new();
+
+    /// <summary>用于创建子文件夹的分类名；没有时为空串。</summary>
+    public string PrimaryCategory
+        => Categories.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))?.Trim() ?? string.Empty;
+    /// <summary>
     /// M3U8 master playlist URL or direct download URL, keyed by quality label
     /// </summary>
     public Dictionary<string, string> StreamUrls { get; set; } = new();
@@ -424,6 +433,8 @@ public class AppSettings
     public string DefaultQuality { get; set; } = "best";
     public bool AutoOpenFolder { get; set; } = false;
     public bool CreateSubfolders { get; set; } = false;
+    /// <summary>按视频分类/标签再建一层子文件夹（输出目录/网站/分类/标题.mp4）。</summary>
+    public bool CreateCategorySubfolders { get; set; } = false;
     public bool UseBuiltInPlayer { get; set; } = false;
 
     /// <summary>
@@ -490,6 +501,12 @@ public class SearchResult : System.ComponentModel.INotifyPropertyChanged
     }
     public string ThumbnailUrl { get => _thumbnailUrl; set { _thumbnailUrl = value; OnPropertyChanged(nameof(ThumbnailUrl)); } }
     public SiteType Site { get => _site; set { _site = value; OnPropertyChanged(nameof(Site)); } }
+
+    /// <summary>
+    /// 从「分类」标签页浏览时记下的分类名（不是解析出来的，是用户点的那个分类）。
+    /// 下载时优先用它做二级目录 —— 91pinse 这类详情页没有标签的站点就靠它。
+    /// </summary>
+    public string Category { get; set; } = string.Empty;
 
     /// <summary>
     /// Whether this result is selected in the batch checkbox list

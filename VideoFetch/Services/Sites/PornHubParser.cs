@@ -58,10 +58,47 @@ public class PornHubParser : ISiteParser
             if (m.Success) info.ThumbnailUrl = m.Groups[1].Value;
 
             ExtractStreams(html, info);
+            info.Categories = ParseCategories(html);
             return info;
         }
         catch { return null; }
     }
+
+    /// <summary>
+    /// 详情页分类：&lt;div class="categoriesWrapper"&gt; 里的 a[data-label=category]。
+    /// 站点把年龄段（18-25 之类）也排在分类里；纯年龄段的挪到列表末尾，
+    /// 这样按分类建文件夹时优先用 Amateur 这种真正的类别。
+    /// </summary>
+    public static List<string> ParseCategories(string html)
+    {
+        var result = new List<string>();
+        if (string.IsNullOrEmpty(html)) return result;
+
+        var doc = new HtmlAgilityPack.HtmlDocument();
+        doc.LoadHtml(html);
+
+        var links = doc.DocumentNode.SelectNodes("//div[contains(@class,'categoriesWrapper')]//a[@data-label='category']")
+                    ?? doc.DocumentNode.SelectNodes("//a[@data-label='category']");
+        if (links == null) return result;
+
+        var ageBands = new List<string>();
+        foreach (var a in links)
+        {
+            var name = ParserHelper.DecodeEntities(a.InnerText).Trim();
+            if (name.Length == 0) continue;
+
+            var bucket = IsAgeBandCategory(name) ? ageBands : result;
+            if (!result.Contains(name) && !ageBands.Contains(name)) bucket.Add(name);
+        }
+
+        result.AddRange(ageBands);
+        return result;
+    }
+
+    /// <summary>纯年龄段分类（"18-25" / "18-25歲" / "60+" / "60歲+"），优先度低于真实类别。</summary>
+    private static bool IsAgeBandCategory(string name)
+        => Regex.IsMatch(name, @"^\d{1,2}\s*[-–~]\s*\d{1,2}")
+           || Regex.IsMatch(name, @"^\d{1,2}\s*\+");
 
     public static void ExtractStreams(string html, VideoInfo info)
     {

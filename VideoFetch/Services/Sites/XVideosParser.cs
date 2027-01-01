@@ -96,6 +96,11 @@ public class XVideosParser : ISiteParser
 
         // Fallback: look for setVideoHLS/setVideoUrlHigh in HTML
         ExtractStreams(html, info);
+
+        // 标签：<a href="/tags/amateur" class="is-keyword btn btn-default">amateur</a>
+        info.Categories = ParserHelper.CollectLinkTexts(
+            doc,
+            "//a[contains(@class,'is-keyword') and contains(@href,'/tags/')]");
         return info;
     }
 
