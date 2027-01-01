@@ -63,12 +63,13 @@ var logOk = AppLogTests.Run();
 var cookieOk = SiteCookiesTests.Run();
 var routingOk = UrlRoutingTests.Run();
 var settingsOk = SettingsServiceTests.Run();
+var curlOk = CurlTransportTests.Run();
 var uiOk = UiSmokeTest.Run();
 
 if (!live && !catsOnly)
 {
     Console.WriteLine("\n(skipping live site tests — pass --live to enable)");
-    Environment.ExitCode = categoriesOk && downloadOk && engineOk && searchOk && detailOk && hardenOk && windowOk && durationOk && recordOk && qualityOk && logOk && cookieOk && routingOk && settingsOk && uiOk ? 0 : 1;
+    Environment.ExitCode = categoriesOk && downloadOk && engineOk && searchOk && detailOk && hardenOk && windowOk && durationOk && recordOk && qualityOk && logOk && cookieOk && routingOk && settingsOk && curlOk && uiOk ? 0 : 1;
     return;
 }
 
@@ -76,7 +77,7 @@ var liveCategoriesOk = await CategoryLiveTests.RunAsync();
 
 if (catsOnly)
 {
-    Environment.ExitCode = categoriesOk && downloadOk && engineOk && searchOk && detailOk && hardenOk && windowOk && durationOk && recordOk && qualityOk && logOk && cookieOk && routingOk && settingsOk && uiOk && liveCategoriesOk ? 0 : 1;
+    Environment.ExitCode = categoriesOk && downloadOk && engineOk && searchOk && detailOk && hardenOk && windowOk && durationOk && recordOk && qualityOk && logOk && cookieOk && routingOk && settingsOk && curlOk && uiOk && liveCategoriesOk ? 0 : 1;
     return;
 }
 
@@ -132,7 +133,8 @@ await Task.WhenAll(
     TestSearch(new PornHubParser()),
     TestSearch(new XVideosParser()),
     TestSearch(new XNxxParser()),
-    TestSearch(new PinSeParser())
+    TestSearch(new PinSeParser()),
+    TestSearch(new MissAVParser())
 );
 
 Console.WriteLine("\nDone!");

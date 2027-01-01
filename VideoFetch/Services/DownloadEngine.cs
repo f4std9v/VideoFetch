@@ -334,6 +334,18 @@ public class DownloadEngine
     private static async Task<string> FetchTextAsync(
         HttpClient client, string url, string pageUrl, CancellationToken ct)
     {
+        // Cloudflare 会拦 .NET 的 TLS 握手特征（见 CurlTransport），这类域名改走 curl.exe
+        if (CurlTransport.ShouldUse(url))
+        {
+            var headers = string.IsNullOrEmpty(pageUrl)
+                ? null
+                : new[] { ("Referer", pageUrl) };
+            var res = await CurlTransport.GetAsync(url, headers, ct, timeoutSeconds: 60);
+            if (res.StatusCode < 200 || res.StatusCode >= 300)
+                throw new HttpRequestException($"HTTP {res.StatusCode} for {url}");
+            return System.Text.Encoding.UTF8.GetString(res.Body);
+        }
+
         if (string.IsNullOrEmpty(pageUrl))
             return await client.GetStringAsync(url, ct);
 
@@ -482,6 +494,29 @@ public class DownloadEngine
                 using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 attemptCts.CancelAfter(SegmentTimeout);
 
+                // 需要 curl 的 CDN（见 CurlTransport）直接落盘，校验方式与下面的 HttpClient 分支一致
+                if (CurlTransport.ShouldUse(segment.Url))
+                {
+                    var headers = string.IsNullOrEmpty(pageUrl)
+                        ? null
+                        : new[] { ("Referer", pageUrl) };
+                    var res = await CurlTransport.DownloadFileAsync(
+                        segment.Url, path, headers, attemptCts.Token,
+                        timeoutSeconds: (int)SegmentTimeout.TotalSeconds,
+                        rangeStart: segment.Length > 0 ? segment.Offset : -1,
+                        rangeEnd: segment.Length > 0 ? segment.Offset + segment.Length - 1 : -1);
+
+                    if (res.StatusCode < 200 || res.StatusCode >= 300)
+                        throw new HttpRequestException($"HTTP {res.StatusCode}");
+                    if (CurlTransport.IsTextualContentType(res.ContentType))
+                        throw new InvalidDataException(
+                            $"服务器返回的是 {res.ContentType} 而不是视频（可能是登录失效或错误页）");
+                    if (segment.Length > 0 && res.Length > segment.Length)
+                        throw new InvalidDataException(
+                            $"分段返回 {res.Length} 字节，超过请求的范围 {segment.Length}");
+                    return;
+                }
+
                 using var req = new HttpRequestMessage(HttpMethod.Get, segment.Url);
                 if (!string.IsNullOrEmpty(pageUrl))
                     req.Headers.TryAddWithoutValidation("Referer", pageUrl);
@@ -547,6 +582,20 @@ public class DownloadEngine
         CancellationToken ct)
     {
         var client = HttpClientFactory.GetDownloadClient();
+
+        // Cloudflare 只放行 curl 的握手特征（见 CurlTransport）：这类域名直接用 curl 落盘
+        if (CurlTransport.ShouldUse(url))
+        {
+            var headers = string.IsNullOrEmpty(pageUrl) ? null : new[] { ("Referer", pageUrl) };
+            var res = await CurlTransport.DownloadFileAsync(url, outputPath, headers, ct, timeoutSeconds: 600);
+            if (res.StatusCode < 200 || res.StatusCode >= 300)
+                throw new HttpRequestException($"HTTP {res.StatusCode}");
+            if (CurlTransport.IsTextualContentType(res.ContentType))
+                throw new InvalidDataException(
+                    $"服务器返回的是 {res.ContentType} 而不是视频（可能是登录失效或错误页）");
+            onProgress?.Invoke(100, string.Empty);
+            return;
+        }
 
         HttpRequestMessage? req = null;
         if (!string.IsNullOrEmpty(pageUrl))

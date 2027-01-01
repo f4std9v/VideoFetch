@@ -19,6 +19,7 @@ public class VideoInfoService : IVideoInfoProvider
         new XVideosParser(),
         new XNxxParser(),
         new PinSeParser(),
+        new MissAVParser(),
     };
 
     public bool IsSupported(string url)
@@ -45,6 +46,7 @@ public class VideoInfoService : IVideoInfoProvider
         SiteType.XVideos => _parsers.OfType<XVideosParser>().FirstOrDefault(),
         SiteType.XNxx => _parsers.OfType<XNxxParser>().FirstOrDefault(),
         SiteType.PinSe => _parsers.OfType<PinSeParser>().FirstOrDefault(),
+        SiteType.MissAV => _parsers.OfType<MissAVParser>().FirstOrDefault(),
         _ => null
     };
 

@@ -56,6 +56,9 @@
 
     <!-- 时长筛选（目前仅 91pinse 支持） -->
     <sys:String x:Key="Dur_Tooltip">按时长筛选（仅 91pinse 支持）</sys:String>
+    <!-- MissAV -->
+    <sys:String x:Key="MissAV_Blocked">MissAV 的所有镜像（missav.ws / .ai / .live / missav123.com）都被 Cloudflare 人机验证拦截，请稍后重试或更换网络/代理</sys:String>
+    <sys:String x:Key="MissAV_NotFound">无法获取 MissAV 页面，请检查链接是否有效以及网络是否可达（{0}）</sys:String>
     <sys:String x:Key="Dur_All">全部时长</sys:String>
     <sys:String x:Key="Dur_Short">&lt; 5 分钟</sys:String>
     <sys:String x:Key="Dur_Medium">5-20 分钟</sys:String>

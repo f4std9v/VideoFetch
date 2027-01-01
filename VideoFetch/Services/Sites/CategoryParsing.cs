@@ -21,6 +21,7 @@ namespace VideoFetch.Services.Sites;
 ///   PornHub : grid           &lt;li class="catPic" data-category="28"&gt; … &lt;strong&gt;Mature&lt;/strong&gt; &lt;var&gt;48,862&lt;/var&gt; Videos
 ///   XNXX    : embedded json  "categories":[{"label":"Toons","url":"/search/toons",…}, …]
 ///   PinSe   : 热门搜索 pill cloud + homepage "home-chip" links (keyword based)
+///   MissAV  : /genres grid &lt;a href="…/dm96/ja/genres/名称"&gt; + nav chart links (…/dm540/ja/new)
 /// </summary>
 public static class CategoryParsing
 {
@@ -332,6 +333,74 @@ public static class CategoryParsing
         DurationFilter.Long => "long",
         _ => ""
     };
+
+    // ═══════════════════════════════════════════════════════
+    //  MissAV  —  /{lang}/genres 页（类别网格 + 导航里的榜单入口）
+    // ═══════════════════════════════════════════════════════
+
+    /// <summary>导航里的榜单页（今日热门 / 最近更新 …）。路径形式：去掉 dm 前缀和语言前缀后的最后一段。</summary>
+    private static readonly Regex MissAVChartPath = new(
+        @"^/(?:[a-z]{2,3}/)?(today-hot|weekly-hot|monthly-hot|new|release|uncensored-leak|chinese-subtitle|english-subtitle)/?$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex MissAVGenrePath = new(@"^/(?:[a-z]{2,3}/)?genres/(.+)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// MissAV 的类别页有两种入口：
+    ///   榜单 —— 导航链接 https://missav.ws/dm540/ja/new，Key 是去掉 /dmNNN/ 后的路径（"/ja/new"）；
+    ///   类别 —— https://missav.ws/dm96/ja/genres/%E3%83%8F%E3%82%A4…，Key 是解码后的类别名。
+    /// 两者都靠链接地址而不是文案识别，页面语言变了也不受影响。
+    /// </summary>
+    public static List<CategoryItem> ParseMissAV(string html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return new List<CategoryItem>();
+
+        var items = new List<CategoryItem>();
+        var doc = new HtmlDocument();
+        doc.LoadHtml(html);
+
+        foreach (var a in doc.DocumentNode.SelectNodes("//a[@href]") ?? Enumerable.Empty<HtmlNode>())
+        {
+            var path = NormalizeMissAVPath(a.GetAttributeValue("href", ""));
+            if (path.Length == 0) continue;
+
+            var chart = MissAVChartPath.Match(path);
+            if (chart.Success)
+            {
+                var name = FirstNonEmpty(a.InnerText, chart.Groups[1].Value);
+                items.Add(new CategoryItem { Name = name, Key = path, Site = SiteType.MissAV });
+                continue;
+            }
+
+            var genre = MissAVGenrePath.Match(path);
+            if (!genre.Success || genre.Groups[1].Value.Trim().Length == 0) continue;
+
+            var genreName = FirstNonEmpty(a.InnerText, Uri.UnescapeDataString(genre.Groups[1].Value));
+            // 数量在紧跟其后的 <p><a>297905 条影片</a></p> 里
+            var countText = a.SelectSingleNode("following-sibling::p[1]")?.InnerText;
+            items.Add(new CategoryItem
+            {
+                Name = genreName,
+                Key = genreName,
+                VideoCount = ParseCount(countText),
+                Site = SiteType.MissAV
+            });
+        }
+
+        return Normalize(items, SiteType.MissAV);
+    }
+
+    /// <summary>"https://missav.ws/dm540/ja/new" → "/ja/new"；不是 MissAV 链接或路径为空时返回空串。</summary>
+    public static string NormalizeMissAVPath(string href)
+    {
+        if (string.IsNullOrWhiteSpace(href)) return string.Empty;
+        if (!Uri.TryCreate(href.Trim(), UriKind.Absolute, out var uri)) return string.Empty;
+        if (!MissAVParser.IsMirror(uri.Host)) return string.Empty;
+
+        var path = Uri.UnescapeDataString(uri.AbsolutePath);
+        path = Regex.Replace(path, @"^/dm\d+(?=/|$)", "", RegexOptions.IgnoreCase);
+        return path.Length > 1 ? path.TrimEnd('/') : string.Empty;
+    }
 
     // ═══════════════════════════════════════════════════════
     //  shared helpers

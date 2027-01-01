@@ -316,7 +316,7 @@ internal static class UiSmokeTest
     {
         var ok = true;
 
-        var expected = new[] { SiteType.PornHub, SiteType.PinSe, SiteType.XNxx, SiteType.XVideos };
+        var expected = new[] { SiteType.PornHub, SiteType.MissAV, SiteType.PinSe, SiteType.XNxx, SiteType.XVideos };
         var actual = vm.SupportedSites.ToArray();
 
         ok &= Check("site-order: PornHub 排第一",
@@ -875,7 +875,7 @@ internal static class UiSmokeTest
 
         var combo = FindDescendant<ComboBox>(tab, c => ReferenceEquals(c.ItemsSource, vm.CookieSites));
         ok &= Check("ui-smoke: Cookie 站点下拉框已绑定", combo != null);
-        ok &= Check("ui-smoke: Cookie 站点下拉框有 4 项", combo?.Items.Count == 4);
+        ok &= Check("ui-smoke: Cookie 站点下拉框有 5 项", combo?.Items.Count == 5);
 
         var box = FindDescendant<TextBox>(tab,
             t => ReferenceEquals(t.DataContext, vm)

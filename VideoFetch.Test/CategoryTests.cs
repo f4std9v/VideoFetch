@@ -228,6 +228,42 @@ internal static class CategoryTests
     }
 
     // ══════════════════════════════════════════════════════════
+    //  MissAV
+    // ══════════════════════════════════════════════════════════
+    private static void TestMissAV()
+    {
+        Console.WriteLine("\n[MissAV]");
+        var items = CategoryParsing.ParseMissAV(Fixture("missav_genres.html"));
+
+        AtLeast("missav: 类别 + 榜单解析", 60, items.Count);
+        CheckCommonInvariants("missav", items, SiteType.MissAV);
+
+        // 榜单入口：Key 是去掉 /dmNNN/ 的路径
+        var charts = items.Where(c => c.Key.StartsWith("/")).ToList();
+        Check("missav: 识别出榜单入口", charts.Count >= 5, string.Join(",", charts.Select(c => c.Key)));
+        Check("missav: 最近更新入口", charts.Any(c => c.Key == "/cn/new"), string.Join(",", charts.Select(c => c.Key)));
+        Check("missav: 今日热门入口", charts.Any(c => c.Key == "/cn/today-hot"));
+        Check("missav: 榜单入口 Key 不带 dm 前缀", charts.All(c => !c.Key.Contains("/dm")));
+
+        // 类别：Key 是解码后的类别名（夹具是 /cn/ 页面，所以是中文），不是 URL 编码的路径
+        var genres = items.Where(c => !c.Key.StartsWith("/")).ToList();
+        Check("missav: 类别 Key 已解码", genres.Any(c => c.Key == "高清"), string.Join(",", genres.Take(5).Select(c => c.Key)));
+        Check("missav: 类别带视频数", genres.Any(c => c.VideoCount > 0),
+            string.Join(",", genres.Take(3).Select(c => $"{c.Key}={c.VideoCount}")));
+        Check("missav: 两位数类别保留（NTR）", genres.Any(c => c.Key == "NTR"));
+        Check("missav: 含数字类别保留（4K）", genres.Any(c => c.Key == "4K"));
+
+        // 路径归一化
+        Equal("missav: dm 前缀去掉", "/ja/new", CategoryParsing.NormalizeMissAVPath("https://missav.ws/dm540/ja/new"));
+        Equal("missav: URL 编码解码", "/ja/genres/ハイビジョン",
+            CategoryParsing.NormalizeMissAVPath("https://missav.ws/dm96/ja/genres/%E3%83%8F%E3%82%A4%E3%83%93%E3%82%B8%E3%83%A7%E3%83%B3"));
+        Equal("missav: 非 MissAV 链接忽略", "", CategoryParsing.NormalizeMissAVPath("https://evil.com/ja/new"));
+        Equal("missav: 广告链接忽略", "", CategoryParsing.NormalizeMissAVPath("https://bit.ly/4B8ymGk"));
+
+        Equal("missav: 空页面返回 0", 0, CategoryParsing.ParseMissAV("<html><body><div>nothing</div></body></html>").Count);
+    }
+
+    // ══════════════════════════════════════════════════════════
     //  robustness
     // ══════════════════════════════════════════════════════════
     private static void TestRobustness()
@@ -248,6 +284,7 @@ internal static class CategoryTests
             CategoryParsing.ParsePornHub("").Count == 0
             && CategoryParsing.ParseXNxx("").Count == 0
             && CategoryParsing.ParsePinSe("").Count == 0
+            && CategoryParsing.ParseMissAV("").Count == 0
             && CategoryParsing.ParseXVideos("").Count == 0);
 
         // Whitespace/entity noise must be cleaned.
@@ -266,6 +303,7 @@ internal static class CategoryTests
         TestPornHub();
         TestXNxx();
         TestPinSe();
+        TestMissAV();
         TestRobustness();
         TestTextDecoding();
 

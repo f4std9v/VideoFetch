@@ -953,7 +953,7 @@ public partial class MainViewModel : ObservableObject
         {
             if (!_infoService.IsSupported(url))
             {
-                FetchStatusMessage = "This URL is not supported. Supported: PornHub, xvideos, xnxx, 91pinse";
+                FetchStatusMessage = "This URL is not supported. Supported: PornHub, MissAV, xvideos, xnxx, 91pinse";
                 return;
             }
 

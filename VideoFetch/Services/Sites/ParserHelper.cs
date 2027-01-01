@@ -132,14 +132,21 @@ public static class ParserHelper
     public static bool UrlMatches(string? url, params string[] domains)
     {
         if (string.IsNullOrWhiteSpace(url)) return false;
-        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return false;
+        return DomainsOf(url, domains) != null;
+    }
+
+    /// <summary>链接的主机名；不属于给定域名（含子域）时返回 null。</summary>
+    public static string? DomainsOf(string? url, params string[] domains)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)) return null;
 
         foreach (var domain in domains)
         {
-            if (uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase)) return true;
-            if (uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase)) return true;
+            if (uri.Host.Equals(domain, StringComparison.OrdinalIgnoreCase)) return uri.Host;
+            if (uri.Host.EndsWith("." + domain, StringComparison.OrdinalIgnoreCase)) return uri.Host;
         }
-        return false;
+        return null;
     }
 
     /// <summary>

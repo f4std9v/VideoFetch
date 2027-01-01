@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using VideoFetch.Services.Sites;
 
@@ -31,8 +32,77 @@ internal static class DetailParsingTests
         Safe("pornhub", PornHubBadJson);
         Safe("pinse-title", PinSeTitleWithBackslash);
         Safe("relative-url", RelativeUrlsJoinCorrectly);
+        Safe("missav-unpack", MissAVUnpack);
+        Safe("missav", MissAVDetail);
+        Safe("missav-challenge", MissAVChallengePage);
 
         return _failed == before;
+    }
+
+    private static string Fixture(string name)
+        => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+
+    /// <summary>Dean Edwards 打包：只做文本替换，解出的地址必须和浏览器里执行脚本得到的一致。</summary>
+    private static void MissAVUnpack()
+    {
+        // 站点原样的最小样本（16 进制序号）
+        const string packed = """
+            eval(function(p,a,c,k,e,d){e=function(c){return c.toString(36)};while(c--){if(k[c]){p=p.replace(new RegExp('\\b'+e(c)+'\\b','g'),k[c])}}return p}('f=\'8://7.6/5-4-3-2-1/e.0\';d=\'8://7.6/5-4-3-2-1/c/9.0\';',16,16,'m3u8|49d8dc45ad11|b671|4576|7c5a|fe5d0b26|com|surrit|https|video|1080p|source1280|720p|source842|playlist|source'.split('|'),0,{}))
+            """;
+        var unpacked = MissAVParser.UnpackPacked(packed) ?? "";
+        Check("missav: 解包出 surrit 地址",
+            unpacked.Contains("https://surrit.com/fe5d0b26-7c5a-4576-b671-49d8dc45ad11/playlist.m3u8"), unpacked);
+        Check("missav: 解包出 720p 子列表", unpacked.Contains("720p/video.m3u8"), unpacked);
+
+        // 62 进制序号变体（页面里还有一段同样打包的脚本，序号 ≥ 10 时出现小写字母）：不能抛，也不能解出半截
+        var nested = MissAVParser.UnpackPacked(
+            "eval(function(p,a,c,k,e,d){e=function(c){return(c<a?'':e(parseInt(c/a)))+((c=c%a)>35?String.fromCharCode(c+29):c.toString(36))}}('a.b()',62,12,'k0|k1|k2|k3|k4|k5|k6|k7|k8|k9|console|log'.split('|'),0,{}))");
+        Check("missav: 62 进制变体解包", nested == "console.log()", nested ?? "null");
+
+        Check("missav: 不是打包脚本返回 null", MissAVParser.UnpackPacked("<html><body>x</body></html>") == null);
+        Check("missav: 非法进制返回 null", MissAVParser.UnpackPacked(
+            "eval(function(p,a,c,k,e,d){}('x',1,1,''.split('|'),0,{}))") == null);
+        Check("missav: 空输入安全", MissAVParser.UnpackPacked("") == null && MissAVParser.UnpackPacked(null!) == null);
+    }
+
+    /// <summary>真实详情页夹具（missav.live，/cn/）：meta 字段 + 打包脚本里的 m3u8。</summary>
+    private static void MissAVDetail()
+    {
+        var info = MissAVParser.ParseDetailHtml(Fixture("missav_detail.html"), "https://missav.ws/ja/arm-377-uncensored-leak");
+
+        Check("missav: 标题来自 og:title", info.Title.StartsWith("ARM-377"), info.Title);
+        Check("missav: 标题不含站点后缀", !info.Title.Contains("MissAV"), info.Title);
+        Check("missav: 时长秒数转成 h:mm:ss", info.Duration == "2:01:13", info.Duration);
+        Check("missav: 出演者", info.Author.Length > 0, info.Author);
+        Check("missav: 封面", info.ThumbnailUrl.EndsWith("/arm-377-uncensored-leak/cover-n.jpg"), info.ThumbnailUrl);
+        Check("missav: 站点标记", info.Site == VideoFetch.Models.SiteType.MissAV);
+
+        Check("missav: 解出 master", info.StreamUrls.ContainsKey("hls") &&
+            info.StreamUrls["hls"].EndsWith("/playlist.m3u8"), string.Join(",", info.StreamUrls.Keys));
+        Check("missav: 解出 1080p 子列表",
+            info.StreamUrls.TryGetValue("hls_1080", out var v) && v.EndsWith("/1080p/video.m3u8"),
+            string.Join(",", info.StreamUrls.Keys));
+        Check("missav: 画质项和流一一对应", info.Qualities.Count == info.StreamUrls.Count);
+
+        // 页面不再打包时，直接写在 HTML 里的地址也要能抓到
+        var plain = MissAVParser.ParseDetailHtml(
+            "<html><body><script>var source = 'https://surrit.com/x/playlist.m3u8';</script></body></html>", "https://missav.ws/x");
+        Check("missav: 未打包的 m3u8 也能抓到", plain.StreamUrls.ContainsKey("hls"), string.Join(",", plain.StreamUrls.Keys));
+
+        Check("missav: 空页面不抛且无流",
+            MissAVParser.ParseDetailHtml("", "https://missav.ws/x").StreamUrls.Count == 0);
+    }
+
+    /// <summary>Cloudflare 挑战页要按"被拦截"识别，而不是当成解析失败的普通页面。</summary>
+    private static void MissAVChallengePage()
+    {
+        const string challenge = "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>";
+
+        Check("missav: 403 + 挑战页 = 被拦截", MissAVParser.IsChallengePage(403, challenge));
+        Check("missav: 503 + challenge-platform = 被拦截", MissAVParser.IsChallengePage(503, "<script src=\"/cdn-cgi/challenge-platform/x\"></script>"));
+        Check("missav: 正常页面不算挑战", !MissAVParser.IsChallengePage(200, challenge));
+        Check("missav: 普通 403 不算挑战", !MissAVParser.IsChallengePage(403, "<html><body>Not Found</body></html>"));
+        Check("missav: 空响应安全", !MissAVParser.IsChallengePage(403, null) && !MissAVParser.IsChallengePage(403, ""));
     }
 
     /// <summary>页面只有 &lt;title&gt;（没有 og:title）时标题不能是空串。</summary>

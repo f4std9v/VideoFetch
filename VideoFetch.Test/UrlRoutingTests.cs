@@ -52,12 +52,27 @@ internal static class UrlRoutingTests
         Check("routing: XNxx 镜像 .es", xn.CanHandle("https://www.xnxx.es/video-abc/x"));
         Check("routing: 91pinse", pinse.CanHandle("https://91pinse.com/v/470704"));
 
+        // MissAV：视频页 / 镜像 / 带 dm 前缀；搜索、分类、榜单页不算视频
+        var missav = new MissAVParser();
+        Check("routing: MissAV 视频页",
+            missav.CanHandle("https://missav.ws/ja/arm-377-uncensored-leak")
+            && missav.CanHandle("https://missav.live/cn/arm-377-uncensored-leak")
+            && missav.CanHandle("https://missav123.com/092014_887")
+            && missav.CanHandle("https://missav.ai/dm464/ja/081012-097"));
+        Check("routing: MissAV 搜索/分类/榜单页不算视频",
+            !missav.CanHandle("https://missav.ws/ja/search/amateur")
+            && !missav.CanHandle("https://missav.ws/ja/genres")
+            && !missav.CanHandle("https://missav.ws/ja/genres/VR")
+            && !missav.CanHandle("https://missav.ws/dm540/ja/new")
+            && !missav.CanHandle("https://missav.ws/ja/today-hot"));
+
         // 关键回归：域名只出现在查询串/路径里，不算
         Check("routing: 不在域名里出现就不算",
             !porn.CanHandle("https://evil.com/?u=pornhub.com")
             && !xv.CanHandle("https://evil.com/xvideos.com/video.1")
             && !xn.CanHandle("https://evil.com/xnxx.com")
-            && !pinse.CanHandle("https://evil.com/91pinse.com"));
+            && !pinse.CanHandle("https://evil.com/91pinse.com")
+            && !missav.CanHandle("https://evil.com/missav.ws/ja/arm-377"));
 
         // 相似域名不能被吞
         Check("routing: 相似域名不误判",
@@ -83,7 +98,8 @@ internal static class UrlRoutingTests
             service.DetectSite("https://www.pornhub.com/view_video.php?viewkey=x") == SiteType.PornHub
             && service.DetectSite("https://www.xvideos.es/video.abc/x") == SiteType.XVideos
             && service.DetectSite("https://www.xnxx.com/video-abc/x") == SiteType.XNxx
-            && service.DetectSite("https://91pinse.com/v/470704") == SiteType.PinSe);
+            && service.DetectSite("https://91pinse.com/v/470704") == SiteType.PinSe
+            && service.DetectSite("https://missav.ws/ja/arm-377-uncensored-leak") == SiteType.MissAV);
     }
 
     private static void Check(string name, bool condition, string? actual = null)

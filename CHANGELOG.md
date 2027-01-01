@@ -4,6 +4,13 @@
 
 ---
 
+## 未发布
+
+1. 新增 MissAV 站点（`missav.ws` 及镜像 `missav.ai` / `missav.live` / `missav123.com`）：链接解析下载、搜索、类别与榜单浏览
+2. MissAV 页面按镜像轮询：`missav.ws` / `missav.ai` 对普通 HTTP 客户端返回 Cloudflare 人机验证页，自动改走可直接访问的镜像
+3. MissAV 播放地址从页面的打包脚本中解出（不执行脚本）；解析时逐个探测画质，会员专属（HTTP 403）的档位不会出现在下拉框里
+4. MissAV 的页面与媒体请求（surrit.com）改走系统自带的 `curl.exe`：Cloudflare 会拦 .NET/Schannel 的 TLS 握手特征（页面、m3u8、分片一律 403），curl 的能过；其余站点不受影响，仍是 HttpClient
+
 ## v2.8 — 2026-10-24
 
 1. GitHub Actions 升级到 node24 版本：checkout v4→v5、setup-dotnet v4→v5、upload-artifact v4→v6、download-artifact v4→v7（v5 及以下的 artifact 动作仍是 node20）

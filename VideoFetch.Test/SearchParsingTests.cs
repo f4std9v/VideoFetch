@@ -46,6 +46,7 @@ internal static class SearchParsingTests
             expectDuration: "10:52", expectSeconds: 652));
 
         Safe("pinse", TestPinSe);
+        Safe("missav", TestMissAv);
         Safe("robustness", Robustness);
 
         return _failed == before;
@@ -120,12 +121,57 @@ internal static class SearchParsingTests
         Check("pinse: 缩略图是绝对地址", first.ThumbnailUrl.StartsWith("https://"), first.ThumbnailUrl);
     }
 
+    /// <summary>
+    /// MissAV 卡片：链接靠"去掉语言前缀后只剩一个带数字的 slug"识别，缩略图在 data-src
+    /// （src 是 1x1 占位图），时长在右下角角标里。
+    /// </summary>
+    private static void TestMissAv()
+    {
+        Console.WriteLine("-- MissAV");
+        var results = MissAVParser.ParseSearchHtml(Fixture("missav_search.html"), "https://missav.live/cn/search/amateur");
+
+        Check("missav: 解析出 3 条", results.Count == 3, results.Count.ToString());
+        if (results.Count == 0) return;
+
+        var first = results[0];
+        Check("missav: 链接是绝对地址", first.Url.StartsWith("https://"), first.Url);
+        Check("missav: 链接指向视频页", MissAVParser.IsVideoUrl(first.Url), first.Url);
+        Check("missav: 链接唯一", results.Select(r => r.Url).Distinct().Count() == results.Count);
+        Check("missav: 站点标记", results.All(r => r.Site == SiteType.MissAV));
+        Check("missav: 标题非空且不含标签", results.All(r => r.Title.Length > 0 && !r.Title.Contains('<')),
+            string.Join(" | ", results.Select(r => r.Title)));
+        Check("missav: 所有结果都解析出时长", results.All(r => r.DurationSeconds > 0),
+            string.Join(", ", results.Select(r => $"'{r.Duration}'={r.DurationSeconds}")));
+        Check("missav: 缩略图是 CDN 绝对地址（不是 data: 占位图）",
+            results.All(r => r.ThumbnailUrl.StartsWith("https://") && !r.ThumbnailUrl.StartsWith("data:")),
+            string.Join(" | ", results.Select(r => r.ThumbnailUrl)));
+
+        // 搜索 / 分类地址
+        Check("missav: 搜索地址（中文界面用 /cn/）",
+            MissAVParser.BuildSearchUrl("波多野", 1, "zh-CN") == "https://missav.live/cn/search/%E6%B3%A2%E5%A4%9A%E9%87%8E",
+            MissAVParser.BuildSearchUrl("波多野", 1, "zh-CN"));
+        Check("missav: 搜索翻页",
+            MissAVParser.BuildSearchPath("amateur", 3, "en-US") == "/en/search/amateur?page=3",
+            MissAVParser.BuildSearchPath("amateur", 3, "en-US"));
+        Check("missav: 类别浏览地址",
+            MissAVParser.BuildCategoryPath("ハイビジョン", 2, "zh-CN") == "/cn/genres/%E3%83%8F%E3%82%A4%E3%83%93%E3%82%B8%E3%83%A7%E3%83%B3?page=2",
+            MissAVParser.BuildCategoryPath("ハイビジョン", 2, "zh-CN"));
+        Check("missav: 榜单入口补语言前缀",
+            MissAVParser.BuildCategoryPath("/ja/new", 1, "zh-CN") == "/cn/new",
+            MissAVParser.BuildCategoryPath("/ja/new", 1, "zh-CN"));
+        Check("missav: 带 dm 前缀的榜单入口也能用",
+            MissAVParser.BuildCategoryPath("/dm540/ja/today-hot", 2, "en-US") == "/en/today-hot?page=2",
+            MissAVParser.BuildCategoryPath("/dm540/ja/today-hot", 2, "en-US"));
+    }
+
     /// <summary>垃圾输入不能抛异常，返回空列表即可。</summary>
     private static void Robustness()
     {
         Console.WriteLine("-- robustness");
         var junk = "<html><body><div>没有任何视频</div></body></html>";
 
+        Check("robustness: MissAV 空页面返回 0",
+            MissAVParser.ParseSearchHtml(junk, "https://missav.live/").Count == 0);
         Check("robustness: XVideos 空页面返回 0",
             XVideosParser.ParseSearchHtml(junk).Count == 0);
         Check("robustness: XNxx 空页面返回 0",

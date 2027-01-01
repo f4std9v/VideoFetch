@@ -56,6 +56,9 @@
 
     <!-- Duration filter (91pinse only) -->
     <sys:String x:Key="Dur_Tooltip">Filter by duration (91pinse only)</sys:String>
+    <!-- MissAV -->
+    <sys:String x:Key="MissAV_Blocked">Every MissAV mirror (missav.ws / .ai / .live / missav123.com) answered with a Cloudflare challenge. Try again later or switch network / proxy</sys:String>
+    <sys:String x:Key="MissAV_NotFound">Could not load the MissAV page. Check that the link is valid and the site is reachable ({0})</sys:String>
     <sys:String x:Key="Dur_All">Any duration</sys:String>
     <sys:String x:Key="Dur_Short">&lt; 5 min</sys:String>
     <sys:String x:Key="Dur_Medium">5-20 min</sys:String>

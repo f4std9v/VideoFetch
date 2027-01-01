@@ -17,15 +17,17 @@ public static class SiteCookies
         [SiteType.XVideos] = "xvideos.com",
         [SiteType.XNxx] = "xnxx.com",
         [SiteType.PinSe] = "91pinse.com",
+        // 页面能走镜像，Cookie 统一挂在主域名下
+        [SiteType.MissAV] = "missav.ws",
     };
 
     /// <summary>
     /// 支持的站点，**顺序即界面下拉框顺序**：PornHub 固定排第一（用得最多），
-    /// 其余按字母序（PinSe → XNxx → XVideos：不区分大小写比较时 N 在 V 前面）。
+    /// 其余按字母序（MissAV → PinSe → XNxx → XVideos：不区分大小写比较时 N 在 V 前面）。
     /// 搜索页 / 分类页 / Cookie 下拉框都引用这一份，别再各写一份。
     /// </summary>
     public static readonly IReadOnlyList<SiteType> SupportedSites =
-        new[] { SiteType.PornHub, SiteType.PinSe, SiteType.XNxx, SiteType.XVideos };
+        new[] { SiteType.PornHub, SiteType.MissAV, SiteType.PinSe, SiteType.XNxx, SiteType.XVideos };
 
     /// <summary>
     /// "a=1; b=2" → [(a,1), (b,2)]。

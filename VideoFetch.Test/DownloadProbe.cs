@@ -192,6 +192,37 @@ internal static class DownloadProbe
     private static async Task<(System.Net.HttpStatusCode status, string reason, long length, string type, string body)>
         GetHeadAsync(string url, string pageUrl)
     {
+        // 和生产路径保持一致：Cloudflare 拦 .NET 握手特征的域名走 curl（见 CurlTransport）
+        if (CurlTransport.ShouldUse(url))
+        {
+            var temp = Path.Combine(Path.GetTempPath(), $"vf_probe_{Guid.NewGuid():N}.tmp");
+            try
+            {
+                var headers = string.IsNullOrEmpty(pageUrl) ? null : new[] { ("Referer", pageUrl) };
+                var res = await CurlTransport.DownloadFileAsync(url, temp, headers, CancellationToken.None,
+                    timeoutSeconds: 30, rangeStart: 0, rangeEnd: 1023);
+                var code = (System.Net.HttpStatusCode)res.StatusCode;
+                var body = "";
+                try
+                {
+                    if (File.Exists(temp) && new FileInfo(temp).Length <= 8192)
+                        body = File.ReadAllText(temp);
+                }
+                catch { /* 二进制内容读不出来无所谓 */ }
+                return (code, code.ToString(), res.Length,
+                    string.IsNullOrEmpty(res.ContentType) ? "-" : res.ContentType,
+                    body.Length > 4096 ? body[..4096] : body);
+            }
+            catch (Exception ex)
+            {
+                return (0, ex.Message, -1, "-", "");
+            }
+            finally
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+            }
+        }
+
         var client = HttpClientFactory.GetDownloadClient();
         using var req = new HttpRequestMessage(HttpMethod.Get, url);
         req.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 1023);

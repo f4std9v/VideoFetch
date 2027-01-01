@@ -26,6 +26,15 @@ public static class HttpClientFactory
     private static string _currentProxy = string.Empty;
     private static string _currentCookieStamp = string.Empty;
 
+    /// <summary>统一的浏览器 UA（curl 传输层也用同一个，站点看到的身份保持一致）。</summary>
+    public const string UserAgent =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
+    /// <summary>
+    /// 当前配置的代理地址（空串 = 未配置）。curl 传输层（CurlTransport）需要它。
+    /// </summary>
+    public static string CurrentProxy => _currentProxy;
+
     /// <summary>
     /// Client for page/API requests (60s timeout).
     /// </summary>
@@ -182,8 +191,7 @@ public static class HttpClientFactory
     {
         // Headers are identical across rebuilds; Clear() guards against duplicates.
         client.DefaultRequestHeaders.Clear();
-        client.DefaultRequestHeaders.Add("User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
+        client.DefaultRequestHeaders.Add("User-Agent", UserAgent);
         client.DefaultRequestHeaders.Add("Accept",
             "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8");
         client.DefaultRequestHeaders.Add("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");

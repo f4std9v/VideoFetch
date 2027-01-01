@@ -9,7 +9,9 @@ public enum SiteType
     PornHub,
     XVideos,
     XNxx,
-    PinSe
+    PinSe,
+    /// <summary>MissAV（missav.ws 及镜像 missav.ai / missav.live / missav123.com）</summary>
+    MissAV
 }
 
 /// <summary>
